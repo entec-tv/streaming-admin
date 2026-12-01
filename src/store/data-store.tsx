@@ -96,6 +96,8 @@ const mapDevice = (d: any): Device => ({
   lifetimeActivatedAt: d.lifetimeActivatedAt || null,
   activatedUntil: d.activatedUntil || null,
   activatedBy: d.activatedBy || null,
+  externalPlaylistCount: d.externalPlaylistCount ?? undefined,
+  sourceCount: d.sourceCount ?? undefined,
   appType: d.appType ?? d.platform ?? null,
   lastIp: d.lastIp ?? d.ip ?? null,
   createdAt: d.createdAt || "",

@@ -158,6 +158,14 @@ function DevicesPage() {
   };
 
   const deviceInfo = getDeviceInfo(foundDevice, customers);
+  // Older servers only count external playlists; count the sources on this MAC from the customer list then.
+  const sourceCount = foundDevice
+    ? foundDevice.sourceCount ?? customers.reduce(
+      (total, customer) => total + customer.subscriptions.filter((sub) => normalizeMac(sub.macAddress || "") === normalizeMac(foundDevice.macAddress)).length,
+      0,
+    )
+    : 0;
+  const externalCount = foundDevice ? foundDevice.externalPlaylistCount ?? foundDevice.playlistCount ?? 0 : 0;
   const revoked = foundDevice?.status === "revoked";
   const extensionBase = deviceInfo.activeUntil && deviceInfo.activeUntil.getTime() > Date.now() ? deviceInfo.activeUntil : new Date();
   const newExpiry = addMonths(extensionBase, Number(months));
@@ -308,7 +316,12 @@ function DevicesPage() {
                 </InfoRow>
                 <InfoRow label="العميل المرتبط">{foundDevice.activatedBy || <Empty />}</InfoRow>
                 <InfoRow label="آخر ظهور">{formatDate(foundDevice.lastActive)}</InfoRow>
-                <InfoRow label="قوائم التشغيل">{foundDevice.playlistCount || 0}</InfoRow>
+                <InfoRow label="قوائم التشغيل">
+                  <span className="font-bold">{externalCount + sourceCount}</span>
+                  {externalCount + sourceCount > 0 && (
+                    <span className="text-muted-foreground"> ({sourceCount} مصدر، {externalCount} قائمة خارجية)</span>
+                  )}
+                </InfoRow>
               </dl>
               <DialogFooter className="flex-row flex-wrap justify-start gap-2 border-t border-border/70 px-6 py-4 sm:justify-start sm:space-x-0">
                 {canManage && revoked && (

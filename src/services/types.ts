@@ -171,6 +171,10 @@ export interface Device {
   activatedUntil?: string | null;
   /** Admin username who last added activation time. */
   activatedBy?: string | null;
+  /** External (M3U) playlists saved on the device. */
+  externalPlaylistCount?: number;
+  /** Sources (customer subscriptions) on this MAC. */
+  sourceCount?: number;
   /** Not reported by the app yet. */
   appType?: string | null;
   /** Not reported by the app yet. */
