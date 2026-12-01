@@ -21,6 +21,7 @@ import { Route as DevicesRouteImport } from './routes/devices'
 import { Route as HostsRouteImport } from './routes/hosts'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PlansRouteImport } from './routes/plans'
+import { Route as UserPortalRouteImport } from './routes/user-portal'
 import { Route as CustomerCustomerIdRouteImport } from './routes/customer.$customerId'
 import { Route as PortalIndexRouteImport } from './routes/portal/index'
 import { Route as PortalLoginRouteImport } from './routes/portal/login'
@@ -86,6 +87,11 @@ const PlansRoute = PlansRouteImport.update({
   path: '/plans',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UserPortalRoute = UserPortalRouteImport.update({
+  id: '/user-portal',
+  path: '/user-portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CustomerCustomerIdRoute = CustomerCustomerIdRouteImport.update({
   id: '/customer/$customerId',
   path: '/customer/$customerId',
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/hosts': typeof HostsRoute
   '/login': typeof LoginRoute
   '/plans': typeof PlansRoute
+  '/user-portal': typeof UserPortalRoute
   '/customer/$customerId': typeof CustomerCustomerIdRoute
   '/portal/login': typeof PortalLoginRoute
   '/portal/status': typeof PortalStatusRoute
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/hosts': typeof HostsRoute
   '/login': typeof LoginRoute
   '/plans': typeof PlansRoute
+  '/user-portal': typeof UserPortalRoute
   '/customer/$customerId': typeof CustomerCustomerIdRoute
   '/portal/login': typeof PortalLoginRoute
   '/portal/status': typeof PortalStatusRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/hosts': typeof HostsRoute
   '/login': typeof LoginRoute
   '/plans': typeof PlansRoute
+  '/user-portal': typeof UserPortalRoute
   '/customer/$customerId': typeof CustomerCustomerIdRoute
   '/portal/login': typeof PortalLoginRoute
   '/portal/status': typeof PortalStatusRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/hosts'
     | '/login'
     | '/plans'
+    | '/user-portal'
     | '/customer/$customerId'
     | '/portal/login'
     | '/portal/status'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
     | '/hosts'
     | '/login'
     | '/plans'
+    | '/user-portal'
     | '/customer/$customerId'
     | '/portal/login'
     | '/portal/status'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/hosts'
     | '/login'
     | '/plans'
+    | '/user-portal'
     | '/customer/$customerId'
     | '/portal/login'
     | '/portal/status'
@@ -232,6 +244,7 @@ export interface RootRouteChildren {
   HostsRoute: typeof HostsRoute
   LoginRoute: typeof LoginRoute
   PlansRoute: typeof PlansRoute
+  UserPortalRoute: typeof UserPortalRoute
   CustomerCustomerIdRoute: typeof CustomerCustomerIdRoute
   PortalLoginRoute: typeof PortalLoginRoute
   PortalStatusRoute: typeof PortalStatusRoute
@@ -324,6 +337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlansRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/user-portal': {
+      id: '/user-portal'
+      path: '/user-portal'
+      fullPath: '/user-portal'
+      preLoaderRoute: typeof UserPortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/customer/$customerId': {
       id: '/customer/$customerId'
       path: '/customer/$customerId'
@@ -368,6 +388,7 @@ const rootRouteChildren: RootRouteChildren = {
   HostsRoute: HostsRoute,
   LoginRoute: LoginRoute,
   PlansRoute: PlansRoute,
+  UserPortalRoute: UserPortalRoute,
   CustomerCustomerIdRoute: CustomerCustomerIdRoute,
   PortalLoginRoute: PortalLoginRoute,
   PortalStatusRoute: PortalStatusRoute,

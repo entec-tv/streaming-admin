@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { LayoutDashboard, MonitorSmartphone, Server, LogOut, Package, Users, Download, Smartphone, ClipboardList, CircleDollarSign, Bell } from "lucide-react";
+import { LayoutDashboard, MonitorSmartphone, Server, LogOut, Package, Users, Download, Smartphone, ClipboardList, CircleDollarSign, Bell, MonitorPlay } from "lucide-react";
 import { useAuth } from "@/store/auth";
 
 const nav = [
   { to: "/admin", label: "الرئيسية", icon: LayoutDashboard, exact: true },
   { to: "/customers", label: "إدارة العملاء", icon: MonitorSmartphone, exact: false },
   { to: "/devices", label: "إدارة الأجهزة", icon: Smartphone, exact: false },
+  { to: "/user-portal", label: "بوابة المستخدمين", icon: MonitorPlay, exact: false },
   { to: "/alerts", label: "التنبيهات", icon: Bell, exact: false },
   { to: "/billing", label: "الفوترة والدفعات", icon: CircleDollarSign, exact: false },
   { to: "/hosts", label: "السيرفرات", icon: Server, exact: false },
@@ -22,6 +23,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     if (to === "/admin-users") return role === "owner";
     if (to === "/audit-logs") return role === "owner" || role === "admin";
     if (to === "/alerts") return role === "owner" || role === "admin";
+    if (to === "/user-portal") return role === "owner" || role === "admin";
     return true;
   });
 
