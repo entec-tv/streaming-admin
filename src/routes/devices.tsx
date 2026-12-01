@@ -1,22 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState, type ReactNode } from "react";
-import { Eye, EyeOff, Infinity, LoaderCircle, MonitorPlay, MonitorSmartphone, RotateCcw, Search, Trash2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { CalendarPlus, Eye, EyeOff, LoaderCircle, MonitorPlay, MonitorSmartphone, RotateCcw, Search } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAuth } from "@/components/RequireAuth";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Label } from "@/components/ui/label";
 import { toast } from "@/lib/notifications";
 import { api } from "@/services/api";
 import type { Customer, Device } from "@/services/types";
@@ -32,7 +25,17 @@ export const Route = createFileRoute("/devices")({
   ),
 });
 
-type DeviceAction = { device: Device; action: "revoke" | "restore" | "lifetime" } | null;
+/** Shown until the app reports its own platform. */
+const DEFAULT_APP_TYPE = "EN TEC PLAYER";
+
+const DURATIONS = [
+  { months: 1, label: "شهر واحد" },
+  { months: 3, label: "3 شهور" },
+  { months: 6, label: "6 شهور" },
+  { months: 9, label: "9 شهور" },
+  { months: 12, label: "سنة" },
+  { months: 24, label: "سنتين" },
+] as const;
 
 const normalizeMac = (value: string) => value.toUpperCase().replace(/[^A-F0-9]/g, "");
 
@@ -42,47 +45,66 @@ const formatDate = (value?: string | null) => {
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" });
 };
 
-type DeviceStatusKind = "active" | "trial" | "expired" | "revoked";
+const formatDay = (date: Date) => date.toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+const formatShortDay = (date: Date) =>
+  `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
+
+type DeviceStatusKind = "active" | "trial" | "inactive" | "revoked";
 
 const STATUS_LABELS: Record<DeviceStatusKind, string> = {
   active: "مفعّل",
   trial: "فترة تجربة",
-  expired: "منتهي",
+  inactive: "غير مفعّل",
   revoked: "محظور",
 };
 
 const STATUS_STYLES: Record<DeviceStatusKind, { header: string; text: string }> = {
   active: { header: "bg-success text-white", text: "text-success" },
   trial: { header: "bg-amber-500 text-white", text: "text-amber-500" },
-  expired: { header: "bg-destructive text-white", text: "text-destructive" },
+  inactive: { header: "bg-destructive text-white", text: "text-destructive" },
   revoked: { header: "bg-destructive text-white", text: "text-destructive" },
 };
 
-const formatDay = (date: Date) => date.toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+type DeviceInfo = {
+  kind: DeviceStatusKind;
+  /** Date shown as the app activation expiry (trial end while on trial). */
+  expiry: Date | null;
+  lifetime: boolean;
+  /** Paid activation expiry still in the future; new time is added on top of it. */
+  activeUntil: Date | null;
+};
 
-type DeviceInfo = { kind: DeviceStatusKind; expiry: Date | null; lifetime: boolean };
-
-/** App activation for a device: admin subscriptions first, then the device trial. */
+/** App activation for a device: device activation and admin subscriptions, then the device trial. */
 function getDeviceInfo(device: Device | null, customers: Customer[]): DeviceInfo {
   const now = Date.now();
-  if (!device) return { kind: "expired", expiry: null, lifetime: false };
-  if (device.status === "revoked") return { kind: "revoked", expiry: null, lifetime: false };
-  if (device.lifetimeActivatedAt) return { kind: "active", expiry: null, lifetime: true };
+  const none: DeviceInfo = { kind: "inactive", expiry: null, lifetime: false, activeUntil: null };
+  if (!device) return none;
+  if (device.status === "revoked") return { ...none, kind: "revoked" };
+  if (device.lifetimeActivatedAt) return { kind: "active", expiry: null, lifetime: true, activeUntil: null };
 
   const mac = normalizeMac(device.macAddress);
   const subs = customers.flatMap((customer) => customer.subscriptions.filter((sub) => normalizeMac(sub.macAddress || "") === mac));
   const enabled = subs.filter((sub) => sub.appActive !== false && sub.status !== "blocked");
-  if (enabled.some((sub) => !sub.appExpiry)) return { kind: "active", expiry: null, lifetime: true };
+  if (enabled.some((sub) => !sub.appExpiry)) return { kind: "active", expiry: null, lifetime: true, activeUntil: null };
 
-  const expiries = enabled.map((sub) => new Date(sub.appExpiry as string)).filter((d) => !Number.isNaN(d.getTime()));
-  const latest = expiries.sort((a, b) => b.getTime() - a.getTime())[0] || null;
+  const candidates = enabled.map((sub) => new Date(sub.appExpiry as string));
+  if (device.activatedUntil) candidates.push(new Date(device.activatedUntil));
+  const latest = candidates.filter((d) => !Number.isNaN(d.getTime())).sort((a, b) => b.getTime() - a.getTime())[0] || null;
   const trialEnd = device.trialEndsAt ? new Date(device.trialEndsAt) : null;
+
   if (latest && latest.getTime() > now) {
-    const isTrial = trialEnd !== null && latest.getTime() <= trialEnd.getTime() + 60 * 60 * 1000;
-    return { kind: isTrial ? "trial" : "active", expiry: latest, lifetime: false };
+    const adminActivated = Boolean(device.activatedUntil && new Date(device.activatedUntil).getTime() > now);
+    const isTrial = !adminActivated && trialEnd !== null && latest.getTime() <= trialEnd.getTime() + 60 * 60 * 1000;
+    return { kind: isTrial ? "trial" : "active", expiry: latest, lifetime: false, activeUntil: isTrial ? null : latest };
   }
-  if (subs.length === 0 && trialEnd && trialEnd.getTime() > now) return { kind: "trial", expiry: trialEnd, lifetime: false };
-  return { kind: "expired", expiry: latest || trialEnd, lifetime: false };
+  if (subs.length === 0 && trialEnd && trialEnd.getTime() > now) return { kind: "trial", expiry: trialEnd, lifetime: false, activeUntil: null };
+  return none;
+}
+
+function addMonths(from: Date, months: number) {
+  const next = new Date(from);
+  next.setMonth(next.getMonth() + months);
+  return next;
 }
 
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
@@ -99,7 +121,7 @@ function Empty({ text = "—" }: { text?: string }) {
 }
 
 function DevicesPage() {
-  const { customers, searchDevice, revokeDevice, restoreDevice } = useData();
+  const { customers, searchDevice, restoreDevice } = useData();
   const { role } = useAuth();
   const canManage = role === "owner" || role === "admin";
   const [query, setQuery] = useState("");
@@ -107,23 +129,10 @@ function DevicesPage() {
   const [hasSearched, setHasSearched] = useState(false);
   const [searchFailed, setSearchFailed] = useState(false);
   const [searching, setSearching] = useState(false);
-  const [pendingAction, setPendingAction] = useState<DeviceAction>(null);
   const [saving, setSaving] = useState(false);
   const [showKey, setShowKey] = useState(false);
-
-  const customerNamesByMac = useMemo(() => {
-    const names = new Map<string, Set<string>>();
-    for (const customer of customers) {
-      for (const subscription of customer.subscriptions) {
-        const mac = normalizeMac(subscription.macAddress || "");
-        if (!mac) continue;
-        const attached = names.get(mac) || new Set<string>();
-        attached.add(customer.name);
-        names.set(mac, attached);
-      }
-    }
-    return names;
-  }, [customers]);
+  const [durationOpen, setDurationOpen] = useState(false);
+  const [months, setMonths] = useState("1");
 
   const handleSearch = async () => {
     const macAddress = query.trim();
@@ -148,59 +157,45 @@ function DevicesPage() {
     }
   };
 
-  const confirmAction = async () => {
-    if (!pendingAction || saving) return;
-    setSaving(true);
-    const { device, action } = pendingAction;
-    if (action === "lifetime") {
-      try {
-        const { data } = await api.put(`/devices/${encodeURIComponent(device.macAddress)}/lifetime`);
-        setFoundDevice({ ...device, lifetimeActivatedAt: data?.lifetimeActivatedAt || new Date().toISOString() });
-        setPendingAction(null);
-        try {
-          await api.post(`/client/devices/${encodeURIComponent(device.macAddress)}/refresh`);
-        } catch {
-          // The app picks up the new state on its next check.
-        }
-        toast.success("تم تفعيل الجهاز مدى الحياة");
-      } catch (err: any) {
-        toast.error(err?.response?.data?.message || "تعذر تفعيل الجهاز");
-      } finally {
-        setSaving(false);
-      }
-      return;
-    }
-    const succeeded = action === "revoke"
-      ? await revokeDevice(device.macAddress, device.deviceKey)
-      : await restoreDevice(device.macAddress);
+  const deviceInfo = getDeviceInfo(foundDevice, customers);
+  const revoked = foundDevice?.status === "revoked";
+  const extensionBase = deviceInfo.activeUntil && deviceInfo.activeUntil.getTime() > Date.now() ? deviceInfo.activeUntil : new Date();
+  const newExpiry = addMonths(extensionBase, Number(months));
 
-    if (succeeded) {
-      setPendingAction(null);
-      const revokedAt = new Date().toISOString();
-      setFoundDevice({
-        ...device,
-        status: action === "revoke" ? "revoked" : "active",
-        revokedAt: action === "revoke" ? revokedAt : null,
-      });
-      if (action === "restore") {
-        toast.success("أُعيد تفعيل سجل الجهاز. أعد ربط اشتراك به إذا لزم الأمر.");
-      } else {
-        try {
-          await api.post(`/client/devices/${encodeURIComponent(device.macAddress)}/refresh`);
-        } catch {
-          toast.error("تم سحب الصلاحية، لكن تعذر إرسال التحديث الفوري للجهاز");
-        }
-        toast.success("تم سحب صلاحية الجهاز وإزالة ارتباطاته");
-      }
+  const refreshApp = async (macAddress: string) => {
+    try {
+      await api.post(`/client/devices/${encodeURIComponent(macAddress)}/refresh`);
+    } catch {
+      // The app picks up the new state on its next check.
+    }
+  };
+
+  const confirmDuration = async () => {
+    if (!foundDevice || saving) return;
+    setSaving(true);
+    try {
+      const { data } = await api.put(`/devices/${encodeURIComponent(foundDevice.macAddress)}/activation`, { months: Number(months) });
+      setFoundDevice({ ...foundDevice, activatedUntil: data?.activatedUntil ?? newExpiry.toISOString(), activatedBy: data?.activatedBy ?? foundDevice.activatedBy });
+      setDurationOpen(false);
+      setMonths("1");
+      void refreshApp(foundDevice.macAddress);
+      toast.success(`تم تفعيل الجهاز حتى ${formatDay(new Date(data?.activatedUntil ?? newExpiry))}`);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "تعذر إضافة مدة التفعيل");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const restore = async () => {
+    if (!foundDevice || saving) return;
+    setSaving(true);
+    if (await restoreDevice(foundDevice.macAddress)) {
+      setFoundDevice({ ...foundDevice, status: "active", revokedAt: null });
+      toast.success("أُعيد تفعيل سجل الجهاز");
     }
     setSaving(false);
   };
-
-  const owners = foundDevice
-    ? [...(customerNamesByMac.get(normalizeMac(foundDevice.macAddress)) || [])]
-    : [];
-  const revoked = foundDevice?.status === "revoked";
-  const deviceInfo = getDeviceInfo(foundDevice, customers);
 
   return (
     <AppShell title="إدارة الأجهزة" description="ابحث عن جهاز محدد باستخدام عنوان MAC">
@@ -264,7 +259,16 @@ function DevicesPage() {
         )}
       </Card>
 
-      <Dialog open={!!foundDevice} onOpenChange={(open) => { if (!open) { setFoundDevice(null); setHasSearched(false); setShowKey(false); } }}>
+      <Dialog
+        open={!!foundDevice}
+        onOpenChange={(open) => {
+          if (open) return;
+          setFoundDevice(null);
+          setHasSearched(false);
+          setShowKey(false);
+          setDurationOpen(false);
+        }}
+      >
         <DialogContent dir="rtl" className="gap-0 overflow-hidden p-0 sm:max-w-md">
           {foundDevice && (
             <>
@@ -276,13 +280,17 @@ function DevicesPage() {
                 <InfoRow label="الماك أدرس">
                   <span dir="ltr" className="font-mono font-bold">{foundDevice.macAddress}</span>
                 </InfoRow>
-                <InfoRow label="تاريخ الانتهاء">
-                  {deviceInfo.lifetime ? "مدى الحياة" : deviceInfo.expiry ? formatDay(deviceInfo.expiry) : <Empty />}
+                <InfoRow label="انتهاء تفعيل التطبيق">
+                  {deviceInfo.lifetime
+                    ? "مدى الحياة"
+                    : deviceInfo.expiry
+                      ? formatDay(deviceInfo.expiry)
+                      : <span className="font-bold text-destructive">غير مفعّل</span>}
                 </InfoRow>
                 <InfoRow label="الحالة">
                   <span className={`font-bold ${STATUS_STYLES[deviceInfo.kind].text}`}>{STATUS_LABELS[deviceInfo.kind]}</span>
                 </InfoRow>
-                <InfoRow label="نوع التطبيق">{foundDevice.appType || <Empty />}</InfoRow>
+                <InfoRow label="نوع التطبيق">{foundDevice.appType || DEFAULT_APP_TYPE}</InfoRow>
                 <InfoRow label="مفتاح الجهاز">
                   {foundDevice.deviceKey ? (
                     <span className="inline-flex items-center gap-2">
@@ -298,25 +306,60 @@ function DevicesPage() {
                 <InfoRow label="IP">
                   {foundDevice.lastIp ? <span dir="ltr" className="font-mono">{foundDevice.lastIp}</span> : <Empty />}
                 </InfoRow>
-                <InfoRow label="العميل المرتبط">{owners.length ? owners.join("، ") : <Empty text="غير مرتبط" />}</InfoRow>
+                <InfoRow label="العميل المرتبط">{foundDevice.activatedBy || <Empty />}</InfoRow>
                 <InfoRow label="آخر ظهور">{formatDate(foundDevice.lastActive)}</InfoRow>
                 <InfoRow label="قوائم التشغيل">{foundDevice.playlistCount || 0}</InfoRow>
               </dl>
               <DialogFooter className="flex-row flex-wrap justify-start gap-2 border-t border-border/70 px-6 py-4 sm:justify-start sm:space-x-0">
-                {canManage && (
-                  <Button
-                    size="sm"
-                    variant={revoked ? "outline" : "destructive"}
-                    onClick={() => setPendingAction({ device: foundDevice, action: revoked ? "restore" : "revoke" })}
-                  >
-                    {revoked ? <RotateCcw className="ml-1 size-4" /> : <Trash2 className="ml-1 size-4" />}
-                    {revoked ? "إعادة التفعيل" : "سحب الصلاحية"}
+                {canManage && revoked && (
+                  <Button size="sm" variant="outline" disabled={saving} onClick={() => void restore()}>
+                    <RotateCcw className="ml-1 size-4" /> إعادة تفعيل السجل
                   </Button>
                 )}
                 {canManage && !revoked && !deviceInfo.lifetime && (
-                  <Button size="sm" onClick={() => setPendingAction({ device: foundDevice, action: "lifetime" })}>
-                    <Infinity className="ml-1 size-4" /> تفعيل مدى الحياة
-                  </Button>
+                  <Popover open={durationOpen} onOpenChange={setDurationOpen}>
+                    <PopoverTrigger asChild>
+                      <Button size="sm">
+                        <CalendarPlus className="ml-1 size-4" /> إضافة مدة تفعيل
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent align="start" side="top" dir="rtl" className="w-80 space-y-4">
+                      <div className="space-y-1">
+                        <p className="text-sm font-extrabold">إضافة مدة تفعيل</p>
+                        <p className="text-xs text-muted-foreground">
+                          {deviceInfo.activeUntil ? "تُضاف المدة إلى تاريخ الانتهاء الحالي." : "تبدأ المدة من اليوم."}
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                          <Label className="text-xs">مدة الاشتراك</Label>
+                          <Select value={months} onValueChange={setMonths}>
+                            <SelectTrigger className="h-10">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent dir="rtl">
+                              {DURATIONS.map((d) => (
+                                <SelectItem key={d.months} value={String(d.months)}>{d.label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs">تاريخ انتهاء الاشتراك</Label>
+                          <div dir="ltr" className="flex h-10 items-center justify-center rounded-md border border-input bg-muted/40 font-mono text-sm">
+                            {formatShortDay(newExpiry)}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <Button size="sm" variant="ghost" onClick={() => setDurationOpen(false)} disabled={saving}>إلغاء</Button>
+                        <Button size="sm" onClick={() => void confirmDuration()} disabled={saving}>
+                          {saving ? <LoaderCircle className="ml-1 size-4 animate-spin" /> : null}
+                          تأكيد
+                        </Button>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 )}
                 {canManage && !revoked && (
                   <Button size="sm" variant="outline" asChild>
@@ -333,27 +376,6 @@ function DevicesPage() {
           )}
         </DialogContent>
       </Dialog>
-
-      <AlertDialog open={!!pendingAction} onOpenChange={(open) => !open && !saving && setPendingAction(null)}>
-        <AlertDialogContent dir="rtl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>{pendingAction?.action === "revoke" ? "سحب صلاحية الجهاز؟" : pendingAction?.action === "lifetime" ? "تفعيل الجهاز مدى الحياة؟" : "إعادة تفعيل سجل الجهاز؟"}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {pendingAction?.action === "lifetime"
-                ? <>سيُفعَّل التطبيق على الجهاز <span className="font-mono" dir="ltr">{pendingAction.device.macAddress}</span> بدون تاريخ انتهاء، وتُحدَّث كل اشتراكاته إلى مدى الحياة.</>
-                : pendingAction?.action === "revoke"
-                ? <>سيُوقف الجهاز <span className="font-mono" dir="ltr">{pendingAction.device.macAddress}</span>، وستُزال اشتراكاته من العملاء المرتبطين. لن يستطيع بدء تجربة جديدة تلقائيًا.</>
-                : <>سيُسمح للجهاز <span className="font-mono" dir="ltr">{pendingAction?.device.macAddress}</span> بالتسجيل مجددًا. لا تعود الاشتراكات المحذوفة تلقائيًا.</>}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={saving}>إلغاء</AlertDialogCancel>
-            <AlertDialogAction disabled={saving} onClick={(event) => { event.preventDefault(); void confirmAction(); }}>
-              {saving ? "جارٍ التنفيذ..." : pendingAction?.action === "revoke" ? "سحب الصلاحية" : pendingAction?.action === "lifetime" ? "تفعيل مدى الحياة" : "إعادة التفعيل"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </AppShell>
   );
 }

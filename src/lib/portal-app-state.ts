@@ -57,10 +57,16 @@ export function getPortalAppState(data: any, now = new Date()): PortalAppState {
       if (!maxExpiry || exp > maxExpiry) maxExpiry = exp;
     }
   }
+  const deviceUntil = data?.device?.activatedUntil ? new Date(data.device.activatedUntil) : null;
+  const adminActivated = Boolean(deviceUntil && deviceUntil > now);
+  if (adminActivated && (!maxExpiry || deviceUntil! > maxExpiry)) {
+    active = true;
+    maxExpiry = deviceUntil;
+  }
   const trialEnd = data?.device?.trialEndsAt ? new Date(data.device.trialEndsAt) : null;
   if (active && maxExpiry) {
     // A subscription the user added during the trial expires with the trial; the admin extends it to activate.
-    const isTrial = trialEnd !== null && maxExpiry.getTime() <= trialEnd.getTime() + 60 * 60 * 1000;
+    const isTrial = !adminActivated && trialEnd !== null && maxExpiry.getTime() <= trialEnd.getTime() + 60 * 60 * 1000;
     return { kind: isTrial ? "trial" : "active", expiry: maxExpiry, daysLeft: daysUntil(maxExpiry, now) };
   }
 

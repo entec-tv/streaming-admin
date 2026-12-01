@@ -167,6 +167,10 @@ export interface Device {
   trialEndsAt?: string;
   /** Set when the app was activated for life on this device. */
   lifetimeActivatedAt?: string | null;
+  /** App activation expiry added from the devices page. */
+  activatedUntil?: string | null;
+  /** Admin username who last added activation time. */
+  activatedBy?: string | null;
   /** Not reported by the app yet. */
   appType?: string | null;
   /** Not reported by the app yet. */
