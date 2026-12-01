@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { LayoutDashboard, MonitorSmartphone, Server, LogOut, Package, Users, Download, Smartphone, ClipboardList, CircleDollarSign, Bell, MonitorPlay } from "lucide-react";
 import { useAuth } from "@/store/auth";
+import { BrandMark } from "@/components/BrandMark";
 
 const nav = [
   { to: "/admin", label: "الرئيسية", icon: LayoutDashboard, exact: true },
@@ -30,8 +31,9 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex items-center gap-3 border-b border-sidebar-border px-5 py-5">
-        <span className="brand-gradient flex size-10 items-center justify-center rounded-xl text-sidebar-primary-foreground">
-          <LayoutDashboard className="size-5" />
+        {/* Official EN TEC logo tile */}
+        <span className="flex size-10 items-center justify-center rounded-xl border border-[#00CC99]/25 bg-[#131720] p-1.5 shadow-[0_0_20px_-6px_rgba(0,204,153,0.55)]">
+          <BrandMark className="h-full w-full" />
         </span>
         <div>
           <p className="text-base font-extrabold tracking-tight">EN TEC Server</p>

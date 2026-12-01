@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { toast } from "@/lib/notifications";
-import { LayoutDashboard, Lock, Mail } from "lucide-react";
+import { Lock, Mail, TriangleAlert } from "lucide-react";
+import { AdminAuthLayout } from "@/components/auth/AdminAuthLayout";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -77,75 +78,79 @@ function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
-      <div className="absolute inset-0 -z-10 opacity-25 [background:radial-gradient(60%_50%_at_50%_0%,var(--primary),transparent)]" />
-      <div className="surface-card w-full max-w-md rounded-3xl border border-border/70 p-8">
-        <div className="flex flex-col items-center text-center">
-          <span className="brand-gradient flex size-14 items-center justify-center rounded-2xl text-primary-foreground">
-            <LayoutDashboard className="size-7" />
-          </span>
-          <h1 className="mt-4 text-2xl font-extrabold tracking-tight">EN TEC Server</h1>
-          <p className="mt-1 text-sm text-muted-foreground">إدارة منصة EN TEC</p>
-        </div>
-
-        <form onSubmit={onSubmit} className="mt-8 space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="email">البريد الإلكتروني</Label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="email"
-                type="email"
-                dir="ltr"
-                className="pr-9 text-right"
-                value={email}
-                maxLength={255}
-                autoComplete="username"
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="password">كلمة المرور</Label>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                className="pr-9"
-                value={password}
-                maxLength={72}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 text-sm">
-            <label htmlFor="remember" className="flex cursor-pointer items-center gap-2 text-muted-foreground">
-              <Checkbox id="remember" checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
-              تذكرني
-            </label>
-            <Link to="/forgot-password" className="font-semibold text-primary hover:underline">
-              نسيت كلمة المرور؟
-            </Link>
-          </div>
-
-          <Turnstile ref={captchaRef} onToken={setCaptchaToken} className="flex min-h-[65px] justify-center" />
-
-          <Button type="submit" className="w-full font-bold" disabled={loading || !captchaToken}>
-            {loading ? "جارٍ الدخول..." : "تسجيل الدخول"}
-          </Button>
-        </form>
+    <AdminAuthLayout>
+      <div className="al-panel-head">
+        <p className="text-xs font-bold tracking-widest text-[#00CC99]">تسجيل الدخول</p>
+        <h1 className="mt-2 text-3xl font-black tracking-tight text-white">مرحباً بعودتك</h1>
+        <p className="mt-2 text-sm text-slate-400">سجّل الدخول بحساب الإدارة للمتابعة إلى لوحة التحكم.</p>
       </div>
 
-      {/* Copyright — the year follows the current date automatically */}
-      <footer className="mt-8 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} <span dir="ltr" className="font-bold"><span className="text-primary">EN</span> TEC</span> · جميع الحقوق محفوظة
-      </footer>
-    </div>
+      <form onSubmit={onSubmit} className="mt-8 space-y-5">
+        <div className="space-y-2">
+          <Label htmlFor="email" className="text-slate-200">البريد الإلكتروني</Label>
+          <div className="relative">
+            <Mail className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+            <Input
+              id="email"
+              type="email"
+              dir="ltr"
+              className="al-input pr-10 text-right text-white"
+              value={email}
+              maxLength={255}
+              autoComplete="username"
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="password" className="text-slate-200">كلمة المرور</Label>
+          <div className="relative">
+            <Lock className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+            <Input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              className="al-input pr-10 text-white"
+              value={password}
+              maxLength={72}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <label htmlFor="remember" className="flex cursor-pointer items-center gap-2 text-slate-400">
+            <Checkbox id="remember" checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
+            تذكرني
+          </label>
+          <Link to="/forgot-password" className="font-semibold text-[#35BDF2] hover:underline">
+            نسيت كلمة المرور؟
+          </Link>
+        </div>
+
+        <Turnstile ref={captchaRef} onToken={setCaptchaToken} className="flex min-h-[65px] justify-center" />
+
+        <Button type="submit" className="al-submit w-full text-base font-extrabold" disabled={loading || !captchaToken}>
+          {loading ? "جارٍ الدخول..." : "تسجيل الدخول"}
+        </Button>
+      </form>
+
+      {/* Usage notice */}
+      <div role="note" className="mt-6 flex gap-3 rounded-xl border border-red-500/30 bg-red-500/[0.07] p-4 text-sm leading-relaxed text-slate-300">
+        <TriangleAlert className="mt-0.5 size-5 shrink-0 text-red-400" aria-hidden="true" />
+        <p>
+          <span className="font-bold text-red-400">تنبيه: </span>
+          لوحة <span dir="ltr" className="font-bold text-white">EN TEC Server</span> مخصصة لإدارة وتفعيل الأجهزة فقط. أي استخدام مرتبط بانتهاك حقوق
+          الملكية أو المحتوى المحمي يؤدي إلى إيقاف حساب الموزّع فوراً وإلغاء تفعيل الأجهزة المرتبطة به، وفقاً لما ورد في{" "}
+          <a href="/app-policies/terms.html" target="_blank" rel="noopener noreferrer" className="font-bold text-red-400 underline underline-offset-2 hover:text-red-300">
+            الشروط والأحكام
+          </a>
+          .
+        </p>
+      </div>
+    </AdminAuthLayout>
   );
 }

@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { toast } from "@/lib/notifications";
-import { ArrowRight, KeyRound, Lock, Mail, ShieldCheck } from "lucide-react";
+import { ArrowRight, Lock, Mail } from "lucide-react";
+import { AdminAuthLayout } from "@/components/auth/AdminAuthLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -83,18 +84,14 @@ function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
-      <div className="absolute inset-0 -z-10 opacity-25 [background:radial-gradient(60%_50%_at_50%_0%,var(--primary),transparent)]" />
-      <div className="surface-card w-full max-w-md rounded-3xl border border-border/70 p-8">
-        <div className="flex flex-col items-center text-center">
-          <span className="brand-gradient flex size-14 items-center justify-center rounded-2xl text-primary-foreground">
-            {step === "email" ? <KeyRound className="size-7" /> : <ShieldCheck className="size-7" />}
-          </span>
-          <h1 className="mt-4 text-2xl font-extrabold tracking-tight">استعادة كلمة المرور</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+    <AdminAuthLayout>
+        <div className="al-panel-head">
+          <p className="text-xs font-bold tracking-widest text-[#00CC99]">{step === "email" ? "الخطوة 1 من 2" : "الخطوة 2 من 2"}</p>
+          <h1 className="mt-2 text-3xl font-black tracking-tight text-white">استعادة كلمة المرور</h1>
+          <p className="mt-2 text-sm text-slate-400">
             {step === "email"
               ? "أدخل بريدك الإلكتروني المسجل وسنرسل لك رمز تحقق"
-              : <>أرسلنا رمزاً من 6 أرقام إلى <span dir="ltr" className="font-semibold text-foreground">{email}</span></>}
+              : <>أرسلنا رمزاً من 6 أرقام إلى <span dir="ltr" className="font-semibold text-white">{email}</span></>}
           </p>
         </div>
 
@@ -103,13 +100,13 @@ function ForgotPasswordPage() {
             <div className="space-y-2">
               <Label htmlFor="email">البريد الإلكتروني</Label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Mail className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
                 <Input
                   id="email"
                   type="email"
                   dir="ltr"
                   autoComplete="username"
-                  className="pr-9 text-right"
+                  className="al-input pr-10 text-right text-white"
                   value={email}
                   maxLength={255}
                   onChange={(e) => setEmail(e.target.value)}
@@ -120,7 +117,7 @@ function ForgotPasswordPage() {
 
             <Turnstile ref={captchaRef} onToken={setCaptchaToken} className="flex min-h-[65px] justify-center" />
 
-            <Button type="submit" className="w-full font-bold" disabled={loading || !captchaToken}>
+            <Button type="submit" className="al-submit w-full text-base font-extrabold" disabled={loading || !captchaToken}>
               {loading ? "جارٍ الإرسال..." : "إرسال رمز التحقق"}
             </Button>
           </form>
@@ -133,7 +130,7 @@ function ForgotPasswordPage() {
                 dir="ltr"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                className="text-center font-mono text-xl tracking-[0.6em]"
+                className="al-input text-center font-mono text-xl tracking-[0.6em] text-white"
                 value={code}
                 maxLength={6}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
@@ -144,30 +141,30 @@ function ForgotPasswordPage() {
             <div className="space-y-2">
               <Label htmlFor="new-password">كلمة المرور الجديدة</Label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input id="new-password" type="password" autoComplete="new-password" className="pr-9" value={password} maxLength={72} onChange={(e) => setPassword(e.target.value)} placeholder="8 أحرف على الأقل" />
+                <Lock className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+                <Input id="new-password" type="password" autoComplete="new-password" className="al-input pr-10 text-white" value={password} maxLength={72} onChange={(e) => setPassword(e.target.value)} placeholder="8 أحرف على الأقل" />
               </div>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="confirm-password">تأكيد كلمة المرور</Label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input id="confirm-password" type="password" autoComplete="new-password" className="pr-9" value={confirm} maxLength={72} onChange={(e) => setConfirm(e.target.value)} placeholder="أعد إدخال كلمة المرور" />
+                <Lock className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+                <Input id="confirm-password" type="password" autoComplete="new-password" className="al-input pr-10 text-white" value={confirm} maxLength={72} onChange={(e) => setConfirm(e.target.value)} placeholder="أعد إدخال كلمة المرور" />
               </div>
             </div>
 
-            <Button type="submit" className="w-full font-bold" disabled={loading}>
+            <Button type="submit" className="al-submit w-full text-base font-extrabold" disabled={loading}>
               {loading ? "جارٍ الحفظ..." : "تغيير كلمة المرور"}
             </Button>
 
             <div className="flex items-center justify-between text-sm">
-              <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => { setStep("email"); setCode(""); }}>
+              <button type="button" className="text-slate-400 hover:text-white" onClick={() => { setStep("email"); setCode(""); }}>
                 تغيير البريد
               </button>
               <button
                 type="button"
-                className="font-semibold text-primary hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
+                className="font-semibold text-[#35BDF2] hover:underline disabled:cursor-not-allowed disabled:text-slate-500 disabled:no-underline"
                 disabled={cooldown > 0}
                 onClick={() => { setStep("email"); setCode(""); }}
               >
@@ -178,17 +175,11 @@ function ForgotPasswordPage() {
         )}
 
         <div className="mt-6 text-center">
-          <Link to="/login" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-primary">
+          <Link to="/login" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-400 hover:text-[#00CC99]">
             <ArrowRight className="size-4" />
             العودة لتسجيل الدخول
           </Link>
         </div>
-      </div>
-
-      {/* Copyright — the year follows the current date automatically */}
-      <footer className="mt-8 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} <span dir="ltr" className="font-bold"><span className="text-primary">EN</span> TEC</span> · جميع الحقوق محفوظة
-      </footer>
-    </div>
+    </AdminAuthLayout>
   );
 }
