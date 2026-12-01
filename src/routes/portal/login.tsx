@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BrandMark } from "@/components/BrandMark";
+import { PortalBackdrop } from "@/components/portal/PortalBackdrop";
 import { api } from "@/services/api";
 import { formatMacAddress } from "@/lib/utils";
 
@@ -50,14 +51,14 @@ function PortalLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0C0F14] text-slate-100 flex flex-col items-center justify-center p-4 relative overflow-hidden" dir="rtl">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_65%_50%_at_50%_-10%,rgba(0,204,153,0.14),transparent_72%)] pointer-events-none" />
+    <div className="pb-shell min-h-screen text-slate-100 flex flex-col items-center justify-center p-4 overflow-hidden" dir="rtl">
+      <PortalBackdrop />
 
       <div className="w-full max-w-md space-y-8 relative z-10">
-        <div className="text-center space-y-2">
+        <div className="pb-rise text-center space-y-2">
           <div className="flex justify-center mb-5">
             <Link to="/" className="flex flex-col items-center gap-3.5 group focus-visible:outline-none">
-              <div className="flex size-20 items-center justify-center rounded-2xl bg-[#131720] shadow-2xl shadow-black/60 border border-white/[0.1] p-3.5 transition-colors group-hover:border-[#00CC99]/40">
+              <div className="flex size-20 items-center justify-center rounded-2xl bg-[#131720] shadow-[0_0_40px_-8px_rgba(0,204,153,0.55)] border border-[#00CC99]/25 p-3.5 transition-colors group-hover:border-[#00CC99]/50">
                 <BrandMark className="w-full h-full" />
               </div>
               <div className="text-center">
@@ -70,11 +71,14 @@ function PortalLogin() {
               </div>
             </Link>
           </div>
-          <h1 className="text-3xl font-black tracking-tight text-white">بوابة المستخدمين</h1>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
+            بوابة <span className="pb-gradient-text">المستخدمين</span>
+          </h1>
           <p className="text-slate-400 text-sm">أدخل بيانات جهازك للتحكم بقوائم التشغيل الخاصة بك</p>
         </div>
 
-        <div className="bg-[#131720]/90 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-7 sm:p-8 shadow-2xl">
+        <div className="pb-glass pb-rise pb-rise-2 relative rounded-3xl p-7 sm:p-8">
+          <div className="pointer-events-none absolute inset-x-10 -top-px h-px bg-gradient-to-r from-transparent via-[#00CC99] to-transparent" />
           <form onSubmit={handleLogin} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="mac" className="text-slate-200 font-semibold">الماك أدرس (MAC Address)</Label>
@@ -85,7 +89,7 @@ function PortalLogin() {
                 value={macAddress}
                 onChange={(e) => setMacAddress(formatMacAddress(e.target.value, macAddress))}
                 maxLength={17}
-                className="h-12 text-center text-lg tracking-widest font-mono bg-[#0C0F14] border-white/[0.1] text-white placeholder:text-slate-600 focus-visible:ring-[#00CC99]"
+                className="h-12 rounded-xl text-center text-lg tracking-widest font-mono bg-black/40 border-white/[0.12] text-white placeholder:text-slate-600 focus-visible:border-[#00CC99] focus-visible:ring-[#00CC99]/30"
                 dir="ltr"
                 required
               />
@@ -99,7 +103,7 @@ function PortalLogin() {
                 placeholder="123456"
                 value={deviceKey}
                 onChange={(e) => setDeviceKey(e.target.value)}
-                className="h-12 text-center text-lg tracking-widest font-mono bg-[#0C0F14] border-white/[0.1] text-white placeholder:text-slate-600 focus-visible:ring-[#00CC99]"
+                className="h-12 rounded-xl text-center text-lg tracking-widest font-mono bg-black/40 border-white/[0.12] text-white placeholder:text-slate-600 focus-visible:border-[#00CC99] focus-visible:ring-[#00CC99]/30"
                 dir="ltr"
                 required
               />
@@ -107,7 +111,7 @@ function PortalLogin() {
 
             <Button
               type="submit"
-              className="w-full h-12 bg-[#00CC99] hover:bg-[#19DBA9] text-[#081016] font-extrabold text-base rounded-xl transition-colors"
+              className="pb-btn-glow w-full h-12 bg-[#00CC99] hover:bg-[#19DBA9] text-[#081016] font-extrabold text-base rounded-xl"
               disabled={loading}
             >
               {loading ? "جاري التحقق..." : (

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { api } from "@/services/api";
 import { getPortalAppState, formatPortalDate } from "@/lib/portal-app-state";
+import { PortalBackdrop } from "@/components/portal/PortalBackdrop";
 
 export const Route = createFileRoute("/portal/status")({
   head: () => ({
@@ -84,9 +85,10 @@ function AppStatusPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0C0F14] text-slate-100" dir="rtl">
+    <div className="pb-shell min-h-screen text-slate-100" dir="rtl">
+      <PortalBackdrop />
       {/* Header */}
-      <header className="border-b border-white/[0.08] bg-[#0C0F14]/88 backdrop-blur-xl sticky top-0 z-50">
+      <header className="pb-header backdrop-blur-lg sticky top-0 z-50">
         <div className="container max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" asChild className="text-slate-400 hover:text-white">
@@ -94,7 +96,8 @@ function AppStatusPage() {
             </Button>
             <h1 className="font-bold text-lg text-white">حالة التطبيق والاشتراك</h1>
           </div>
-          <div className="text-sm font-mono bg-[#131720] px-3 py-1.5 rounded-lg border border-white/[0.08] text-slate-300" dir="ltr">
+          <div className="flex items-center gap-2 text-sm font-mono bg-white/[0.04] px-3 py-1.5 rounded-xl border border-white/[0.1] text-slate-200" dir="ltr">
+            <span className="pb-dot size-2 rounded-full bg-[#00CC99] text-[#00CC99]" />
             {device?.macAddress}
           </div>
         </div>
@@ -103,7 +106,7 @@ function AppStatusPage() {
       <main className="container max-w-3xl mx-auto px-4 py-8 space-y-8">
         
         {/* Status Card */}
-        <Card className={`p-6 border ${appState.isActive ? 'border-[#00CC99]/30 bg-[#00CC99]/[0.06]' : 'border-red-500/30 bg-red-950/20'} backdrop-blur-sm relative overflow-hidden`}>
+        <Card className={`pb-rise rounded-3xl p-6 sm:p-7 border text-slate-100 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.9)] relative overflow-hidden ${appState.isActive ? 'border-[#00CC99]/30 bg-gradient-to-b from-[#00CC99]/[0.1] to-[#00CC99]/[0.02]' : 'border-red-500/30 bg-gradient-to-b from-red-500/[0.12] to-red-950/10'}`}>
           <div className="flex items-center gap-4">
             <div className={`p-4 rounded-full ${appState.isActive ? 'bg-[#00CC99]/15 text-[#00CC99]' : 'bg-red-500/20 text-red-500'}`}>
               <MonitorSmartphone className="w-8 h-8" />
@@ -136,13 +139,13 @@ function AppStatusPage() {
         {!appState.isActive && (
           <section className="space-y-6 pt-4">
             <div className="text-center space-y-2 mb-8">
-              <h3 className="text-2xl font-bold text-[#00CC99]">اختر باقتك</h3>
+              <h3 className="text-3xl font-black pb-gradient-text">اختر باقتك</h3>
               <p className="text-slate-400">جدد اشتراكك الآن للعودة للاستمتاع بجميع ميزات التطبيق</p>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-6">
               {plans.length > 0 ? plans.map(plan => (
-                <Card key={plan._id} className="relative p-6 bg-[#131720] border-white/[0.08] hover:border-[#00CC99]/50 transition-colors flex flex-col">
+                <Card key={plan._id} className={`pb-glass pb-card relative rounded-3xl p-6 flex flex-col text-slate-100 ${plan.isPopular ? "border-[#00CC99]/50 shadow-[0_0_60px_-20px_rgba(0,204,153,0.6)]" : ""}`}>
                   {plan.isPopular && (
                     <div className="absolute top-0 right-1/2 translate-x-1/2 -translate-y-1/2 bg-[#00CC99] text-[#081016] text-xs font-extrabold px-3 py-1 rounded-full">
                       الأكثر طلباً
@@ -163,12 +166,12 @@ function AppStatusPage() {
                     ))}
                   </ul>
 
-                  <Button onClick={handleSubscribe} className="w-full bg-[#00CC99] text-[#081016] hover:bg-[#19DBA9] font-extrabold">
+                  <Button onClick={handleSubscribe} className="pb-btn-glow w-full rounded-xl bg-[#00CC99] text-[#081016] hover:bg-[#19DBA9] font-extrabold">
                     الاشتراك الآن
                   </Button>
                 </Card>
               )) : (
-                <div className="col-span-full text-center py-8 text-slate-400 border border-white/[0.08] rounded-xl border-dashed">
+                <div className="pb-glass col-span-full text-center py-8 text-slate-400 rounded-2xl border-dashed">
                   لا توجد باقات متاحة حالياً. يرجى التواصل مع الدعم الفني.
                 </div>
               )}

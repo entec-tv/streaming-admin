@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "@/lib/notifications";
-import { LogOut, Plus, Trash2, ListVideo, Pencil, LockKeyhole, UnlockKeyhole, MonitorSmartphone, CalendarClock, ChevronsUpDown, Check } from "lucide-react";
+import { LogOut, Plus, Trash2, ListVideo, Pencil, LockKeyhole, UnlockKeyhole, MonitorSmartphone, CalendarClock, ChevronsUpDown, Check, ChevronLeft } from "lucide-react";
+import { PortalBackdrop } from "@/components/portal/PortalBackdrop";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { getPortalAppState, formatPortalDate, PIN_PATTERN, PIN_MESSAGE, APP_STATE_LABELS, APP_STATE_STYLES } from "@/lib/portal-app-state";
@@ -428,25 +429,25 @@ export function PortalWorkspace({ macAddress, deviceKey, variant = "portal", onR
   const selectedHost = availableHosts.find((h) => h.url === xtreamHost);
 
   return (
-    <div className={isAdmin ? "overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0C0F14] text-slate-100" : "min-h-screen bg-[#0C0F14] text-slate-100"} dir="rtl">
+    <div className={isAdmin ? "overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0C0F14] text-slate-100" : "pb-shell min-h-screen text-slate-100"} dir="rtl">
       {!isAdmin && <>
+      <PortalBackdrop />
       {/* Header */}
-      <header className="border-b border-white/[0.08] bg-[#0C0F14]/88 backdrop-blur-xl sticky top-0 z-50">
+      <header className="pb-header backdrop-blur-lg sticky top-0 z-50">
         <div className="container max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-3 focus-visible:outline-none">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-[#131720] border border-white/[0.1] p-1.5">
-              <BrandMark className="w-full h-full" />
-            </div>
+            <BrandMark className="pb-logo-glow size-9 shrink-0" />
             <div className="hidden sm:block leading-none">
-              <span dir="ltr" className="text-sm font-black tracking-tight text-white">
+              <span dir="ltr" className="text-base font-black tracking-tight text-white">
                 <span className="text-[#00CC99]">EN</span> TEC
               </span>
-              <h1 className="font-bold text-xs text-slate-400 mt-0.5">بوابة المستخدمين</h1>
+              <h1 className="font-semibold text-[11px] text-slate-400 mt-1">بوابة المستخدمين</h1>
             </div>
           </Link>
 
-          <div className="flex items-center gap-3">
-            <div className="text-sm font-mono bg-[#131720] px-3 py-1.5 rounded-lg border border-white/[0.08] text-slate-300" dir="ltr">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 text-sm font-mono bg-white/[0.04] px-3 py-1.5 rounded-xl border border-white/[0.1] text-slate-200" dir="ltr">
+              <span className="pb-dot size-2 rounded-full bg-[#00CC99] text-[#00CC99]" />
               {device?.macAddress}
             </div>
             <Button variant="ghost" size="icon" onClick={handleLogout} title="تسجيل الخروج" aria-label="تسجيل الخروج" className="text-red-400 hover:text-red-300 hover:bg-red-500/10">
@@ -457,7 +458,18 @@ export function PortalWorkspace({ macAddress, deviceKey, variant = "portal", onR
       </header>
       </>}
 
-      <main className={isAdmin ? "space-y-8 p-4 sm:p-6" : "container max-w-5xl mx-auto px-4 py-8 space-y-8"}>
+      <main className={isAdmin ? "space-y-8 p-4 sm:p-6" : "container max-w-5xl mx-auto px-4 py-8 sm:py-10 space-y-8"}>
+        {/* Welcome (public portal only) */}
+        {!isAdmin && (
+          <div className="pb-rise">
+            <p className="text-xs font-bold tracking-widest text-[#00CC99]">لوحة جهازك</p>
+            <h2 className="mt-2 text-2xl sm:text-4xl font-black tracking-tight text-white">
+              تحكم في قوائم التشغيل <span className="pb-gradient-text">من أي مكان</span>
+            </h2>
+            <p className="mt-2 text-sm sm:text-base text-slate-400">أي تعديل هنا يصل إلى التطبيق على شاشتك فوراً.</p>
+          </div>
+        )}
+
         {/* App status */}
         {isAdmin ? (
         <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4 transition-colors ${APP_STATE_STYLES[appState.kind].card}`}>
@@ -481,7 +493,7 @@ export function PortalWorkspace({ macAddress, deviceKey, variant = "portal", onR
         ) : (
         <Link
           to="/portal/status"
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4 transition-colors ${APP_STATE_STYLES[appState.kind].card}`}
+          className={`pb-rise pb-rise-2 group flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.9)] transition-colors ${APP_STATE_STYLES[appState.kind].card}`}
         >
           <div className="flex items-center gap-3">
             <span className={`flex size-10 items-center justify-center rounded-full ${APP_STATE_STYLES[appState.kind].icon}`}>
@@ -498,24 +510,31 @@ export function PortalWorkspace({ macAddress, deviceKey, variant = "portal", onR
             {appState.daysLeft !== null && appState.kind !== "inactive" && (
               <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-xs text-slate-300">متبقي {appState.daysLeft} يوم</span>
             )}
+            <ChevronLeft className="size-4 text-slate-500 transition-transform group-hover:-translate-x-1" />
           </div>
         </Link>
         )}
 
-
         {/* Unified Playlists */}
-        <section className="space-y-4">
+        <section className="pb-rise pb-rise-3 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-extrabold flex items-center gap-2.5 text-white">
-              <ListVideo className="w-5 h-5 text-[#00CC99]" />
+            <h2 className="text-xl font-extrabold flex items-center gap-3 text-white">
+              <span className="pb-icon-ring size-9 rounded-xl text-[#00CC99]">
+                <ListVideo className="w-5 h-5" />
+              </span>
               قوائم التشغيل الخاصة بك
+              {playlists.length + subscriptions.length > 0 && (
+                <span className="rounded-full bg-[#00CC99]/15 px-2.5 py-0.5 text-xs font-bold text-[#2CE0B2]">
+                  {playlists.length + subscriptions.length}
+                </span>
+              )}
             </h2>
             <div className="flex items-center gap-2">
-              <Button onClick={handleOpenXtreamAdd} variant="outline" className="border-[#00CC99]/40 bg-transparent text-[#2CE0B2] hover:bg-[#00CC99]/10 hover:text-white font-bold gap-2">
+              <Button onClick={handleOpenXtreamAdd} variant="outline" className="rounded-xl border-[#35BDF2]/40 bg-[#35BDF2]/[0.06] text-[#8FDCFA] hover:bg-[#35BDF2]/15 hover:text-white font-bold gap-2">
                 <Plus className="w-4 h-4" />
                 إضافة بيانات المصدر
               </Button>
-              <Button onClick={() => handleOpenM3u()} className="bg-[#00CC99] hover:bg-[#19DBA9] text-[#081016] font-extrabold gap-2">
+              <Button onClick={() => handleOpenM3u()} className="pb-btn-glow rounded-xl bg-[#00CC99] hover:bg-[#19DBA9] text-[#081016] font-extrabold gap-2">
                 <Plus className="w-4 h-4" />
                 إضافة قائمة تشغيل
               </Button>
@@ -524,16 +543,28 @@ export function PortalWorkspace({ macAddress, deviceKey, variant = "portal", onR
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {playlists.length === 0 && subscriptions.length === 0 ? (
-              <div className="col-span-full p-8 text-center bg-[#131720] rounded-2xl border border-white/[0.08] border-dashed">
-                <ListVideo className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-                <p className="text-slate-400">لم تقم بإضافة أي قوائم أو مصادر إلى جهازك بعد.</p>
+              <div className="pb-glass col-span-full rounded-3xl border-dashed px-6 py-12 text-center">
+                <span className="pb-icon-ring mx-auto size-16 rounded-2xl text-[#00CC99]">
+                  <ListVideo className="size-8" />
+                </span>
+                <h3 className="mt-5 text-lg font-extrabold text-white">لم تقم بإضافة أي قوائم أو مصادر إلى جهازك بعد.</h3>
+                <p className="mt-1.5 text-sm text-slate-400">ابدأ بإضافة أول قائمة تشغيل، وستظهر في التطبيق على شاشتك فوراً.</p>
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+                  <Button onClick={() => handleOpenM3u()} className="pb-btn-glow rounded-xl bg-[#00CC99] hover:bg-[#19DBA9] text-[#081016] font-extrabold gap-2">
+                    <Plus className="w-4 h-4" />
+                    إضافة قائمة تشغيل
+                  </Button>
+                  <Button onClick={handleOpenXtreamAdd} variant="ghost" className="rounded-xl text-slate-300 hover:bg-white/[0.06] hover:text-white font-bold gap-2">
+                    أو أضف بيانات المصدر
+                  </Button>
+                </div>
               </div>
             ) : (
               <>
                 {/* Render Xtream Subscriptions */}
                 {subscriptions.map((sub) => (
-                  <Card key={sub._id} className="bg-[#131720] border-[#00CC99]/30 p-5 flex flex-col justify-between gap-4 group shadow-xl relative overflow-hidden">
-                    <div className="absolute top-0 right-0 bg-[#00CC99]/15 text-[#2CE0B2] text-[10px] font-bold px-2.5 py-1 rounded-bl-lg">
+                  <Card key={sub._id} className="pb-glass pb-card rounded-2xl border-[#00CC99]/25 p-5 flex flex-col justify-between gap-4 group relative overflow-hidden text-slate-100">
+                    <div className="absolute top-0 right-0 bg-[#00CC99]/15 text-[#2CE0B2] text-[10px] font-bold px-2.5 py-1 rounded-bl-xl">
                       مصدر
                     </div>
                     {sub.isLocked && !sub.unlocked ? <div className="space-y-3 pt-3">
@@ -569,8 +600,8 @@ export function PortalWorkspace({ macAddress, deviceKey, variant = "portal", onR
 
                 {/* Render M3U Playlists */}
                 {playlists.map((playlist, idx) => (
-                  <Card key={idx} className="bg-[#131720] border-white/[0.08] p-5 flex flex-col justify-between gap-4 group shadow-xl relative overflow-hidden">
-                    <div className="absolute top-0 right-0 bg-white/[0.06] text-slate-300 text-[10px] font-bold px-2.5 py-1 rounded-bl-lg">
+                  <Card key={idx} className="pb-glass pb-card rounded-2xl p-5 flex flex-col justify-between gap-4 group relative overflow-hidden text-slate-100">
+                    <div className="absolute top-0 right-0 bg-[#35BDF2]/12 text-[#8FDCFA] text-[10px] font-bold px-2.5 py-1 rounded-bl-xl">
                       قائمة خارجية
                     </div>
                     <div className="space-y-1 mt-2">
