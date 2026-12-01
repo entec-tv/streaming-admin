@@ -1,9 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "@/lib/notifications";
-import { LogOut, Plus, Trash2, ListVideo, Pencil, LockKeyhole, UnlockKeyhole, MonitorSmartphone, CalendarClock } from "lucide-react";
+import { LogOut, Plus, Trash2, ListVideo, Pencil, LockKeyhole, UnlockKeyhole, MonitorSmartphone, CalendarClock, ChevronsUpDown, Check } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { getPortalAppState, formatPortalDate, PIN_PATTERN, PIN_MESSAGE, APP_STATE_LABELS, APP_STATE_STYLES } from "@/lib/portal-app-state";
 import { BrandMark } from "@/components/BrandMark";
+import { usePinPrompt } from "@/components/PinPromptDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,6 +48,7 @@ function PortalDashboard() {
   const [m3uUrl, setM3uUrl] = useState("");
   const [m3uProtect, setM3uProtect] = useState(false);
   const [m3uPin, setM3uPin] = useState("");
+  const [m3uPinConfirm, setM3uPinConfirm] = useState("");
   const [m3uCurrentPin, setM3uCurrentPin] = useState("");
 
   // Xtream edit state
@@ -55,8 +59,11 @@ function PortalDashboard() {
   const [xtreamHost, setXtreamHost] = useState("");
   const [xtreamProtect, setXtreamProtect] = useState(false);
   const [xtreamPin, setXtreamPin] = useState("");
+  const [xtreamPinConfirm, setXtreamPinConfirm] = useState("");
   const [xtreamCurrentPin, setXtreamCurrentPin] = useState("");
   const [availableHosts, setAvailableHosts] = useState<{ _id: string; name: string; url: string }[]>([]);
+  const [hostPickerOpen, setHostPickerOpen] = useState(false);
+  const { askPin, pinDialog } = usePinPrompt();
 
   useEffect(() => {
     const dataStr = localStorage.getItem("portal_auth");
@@ -137,6 +144,14 @@ function PortalDashboard() {
   const handleSaveM3u = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!m3uName || !m3uUrl) return;
+    if (m3uProtect && m3uPin && !PIN_PATTERN.test(m3uPin)) {
+      toast.error(PIN_MESSAGE);
+      return;
+    }
+    if (m3uProtect && m3uPin !== m3uPinConfirm) {
+      toast.error("رمز PIN وتأكيده غير متطابقين");
+      return;
+    }
     if (m3uProtect && !PIN_PATTERN.test(m3uPin) && !(editingM3uIdx !== null && playlists[editingM3uIdx]?.isLocked)) {
       toast.error(PIN_MESSAGE);
       return;
@@ -169,7 +184,7 @@ function PortalDashboard() {
         });
         toast.success("تم التعرف على بيانات المصدر وإضافتها بنجاح");
         const added = res.data.subscription;
-        setSubscriptions([...subscriptions, added.isLocked ? { _id: added._id, playlistName: added.playlistName || m3uName, status: added.status, isLocked: true } : added]);
+        setSubscriptions([...subscriptions, added.isLocked ? { _id: added._id, playlistName: added.playlistName || m3uName, status: added.status, appActive: added.appActive, appExpiry: added.appExpiry, isLocked: true } : added]);
         setIsM3uOpen(false);
         setM3uName("");
         setM3uUrl("");
@@ -214,6 +229,7 @@ function PortalDashboard() {
       setM3uUrl(playlists[idx].url);
       setM3uProtect(Boolean(playlists[idx].isLocked));
       setM3uPin("");
+      setM3uPinConfirm("");
       setM3uCurrentPin("");
     } else {
       setEditingM3uIdx(null);
@@ -221,6 +237,7 @@ function PortalDashboard() {
       setM3uUrl("");
       setM3uProtect(false);
       setM3uPin("");
+      setM3uPinConfirm("");
       setM3uCurrentPin("");
     }
     setIsM3uOpen(true);
@@ -229,7 +246,9 @@ function PortalDashboard() {
   const unlockPlaylist = async (idx: number, edit = false) => {
     const playlist = playlists[idx];
     if (!playlist?._id || !authData) return;
-    const pin = playlist.isLocked ? window.prompt(`أدخل رمز PIN لقائمة «${playlist.name}»`) : "";
+    const pin = playlist.isLocked
+      ? await askPin({ title: "إدخال رمز PIN", description: `أدخل رمز PIN لقائمة «${playlist.name}»`, confirmLabel: "فتح" })
+      : "";
     if (pin === null) return;
     try {
       const response = await api.post(`/portal/playlists/${playlist._id}/unlock`, {
@@ -245,6 +264,7 @@ function PortalDashboard() {
         setM3uProtect(true);
         setM3uCurrentPin(pin);
         setM3uPin("");
+        setM3uPinConfirm("");
         setIsM3uOpen(true);
       } else {
         toast.success("تم فتح القائمة");
@@ -256,9 +276,13 @@ function PortalDashboard() {
 
   const handleSetPlaylistPin = async (playlist: typeof playlists[number]) => {
     if (!playlist._id || !authData) return;
-    const currentPin = playlist.isLocked ? window.prompt(`أدخل PIN الحالي لقائمة «${playlist.name}»`) : undefined;
+    const currentPin = playlist.isLocked
+      ? await askPin({ title: "رمز PIN الحالي", description: `أدخل رمز PIN الحالي لقائمة «${playlist.name}»`, confirmLabel: "متابعة" })
+      : undefined;
     if (playlist.isLocked && currentPin === null) return;
-    const pin = window.prompt(playlist.isLocked ? "أدخل PIN جديداً (اتركه فارغاً لإزالة القفل)" : "أدخل PIN (4 إلى 32 حرفاً أو رقماً أو رمزاً) لقفل القائمة", "");
+    const pin = await askPin(playlist.isLocked
+      ? { title: "تغيير رمز PIN", description: "أدخل رمز PIN جديداً، أو اتركه فارغاً لإزالة القفل.", confirmLabel: "حفظ", allowEmpty: true, confirm: true }
+      : { title: "قفل القائمة", description: "أدخل رمز PIN من 4 إلى 32 حرفاً أو رقماً أو رمزاً.", confirmLabel: "قفل", confirm: true });
     if (pin === null) return;
     const nextPin = pin.trim() || null;
     if (nextPin && !PIN_PATTERN.test(nextPin)) {
@@ -292,13 +316,16 @@ function PortalDashboard() {
   };
 
   const handleUnlockXtream = async (sub: any) => {
-    const pin = window.prompt(`أدخل رمز PIN للمصدر «${sub.hostName || "مصدر الخدمة"}»`);
+    const pin = await askPin({ title: "إدخال رمز PIN", description: `أدخل رمز PIN للمصدر «${sub.playlistName || sub.hostName || "مصدر الخدمة"}»`, confirmLabel: "فتح" });
     if (pin === null) return;
     try {
       const response = await api.post(`/portal/subscription/${sub._id}/unlock`, {
         macAddress: authData.macAddress, deviceKey: authData.deviceKey, pin,
       });
-      setSubscriptions(subscriptions.map((item) => item._id === sub._id ? { ...item, ...response.data, unlocked: true, _enteredPin: pin } : item));
+      const unlocked = { ...sub, ...response.data, unlocked: true, _enteredPin: pin };
+      setSubscriptions(subscriptions.map((item) => item._id === sub._id ? unlocked : item));
+      // Go straight to the edit dialog instead of making the user click "تعديل" again.
+      handleOpenXtream(unlocked);
     } catch (err: any) {
       toast.error(err.response?.data?.message || "رمز PIN غير صحيح");
     }
@@ -312,6 +339,7 @@ function PortalDashboard() {
     setXtreamHost("");
     setXtreamProtect(false);
     setXtreamPin("");
+    setXtreamPinConfirm("");
     setXtreamCurrentPin("");
     setIsXtreamOpen(true);
   };
@@ -324,6 +352,7 @@ function PortalDashboard() {
     setXtreamHost(sub.hostUrl || sub.hostName || "");
     setXtreamProtect(Boolean(sub.isLocked));
     setXtreamPin("");
+    setXtreamPinConfirm("");
     setXtreamCurrentPin(sub._enteredPin || "");
     setIsXtreamOpen(true);
   };
@@ -332,6 +361,14 @@ function PortalDashboard() {
     e.preventDefault();
     if (!xtreamUsername || !xtreamPassword || !xtreamHost) return;
     const wasLocked = Boolean(subscriptions.find((sub) => sub._id === editingXtreamId)?.isLocked);
+    if (xtreamProtect && xtreamPin && !PIN_PATTERN.test(xtreamPin)) {
+      toast.error(PIN_MESSAGE);
+      return;
+    }
+    if (xtreamProtect && xtreamPin !== xtreamPinConfirm) {
+      toast.error("رمز PIN وتأكيده غير متطابقين");
+      return;
+    }
     if (xtreamProtect && !PIN_PATTERN.test(xtreamPin) && !wasLocked) {
       toast.error(PIN_MESSAGE);
       return;
@@ -368,7 +405,7 @@ function PortalDashboard() {
         toast.success("تمت إضافة المصدر بنجاح");
         if (res.data?.subscription) {
           const added = res.data.subscription;
-          setSubscriptions([...subscriptions, added.isLocked ? { _id: added._id, playlistName: added.playlistName, status: added.status, isLocked: true } : added]);
+          setSubscriptions([...subscriptions, added.isLocked ? { _id: added._id, playlistName: added.playlistName, status: added.status, appActive: added.appActive, appExpiry: added.appExpiry, isLocked: true } : added]);
         }
       }
       setIsXtreamOpen(false);
@@ -382,7 +419,8 @@ function PortalDashboard() {
   if (loading || !authData) return null;
 
   const device = authData.data?.device;
-  const appState = getPortalAppState(authData.data);
+  const appState = getPortalAppState({ ...authData.data, subscriptions });
+  const selectedHost = availableHosts.find((h) => h.url === xtreamHost);
 
   return (
     <div className="min-h-screen bg-[#0C0F14] text-slate-100" dir="rtl">
@@ -575,6 +613,12 @@ function PortalDashboard() {
               {m3uProtect && <div className="space-y-1">
                 <Label className="text-slate-200">رمز PIN (حروف وأرقام ورموز، 4 إلى 32)</Label>
                 <Input type="password" maxLength={32} autoComplete="new-password" value={m3uPin} onChange={(event) => setM3uPin(event.target.value.replace(/\s/g, ""))} placeholder={editingM3uIdx !== null && playlists[editingM3uIdx]?.isLocked ? "اتركه فارغاً للإبقاء على الرمز الحالي" : "أدخل PIN"} dir="ltr" className="font-mono text-left bg-[#0C0F14] border-white/[0.1] focus-visible:ring-[#00CC99]" />
+                {m3uPin && <div className="space-y-1 pt-1">
+                  <Label className="text-slate-200">تأكيد رمز PIN</Label>
+                  <Input type="password" maxLength={32} autoComplete="new-password" value={m3uPinConfirm} onChange={(event) => setM3uPinConfirm(event.target.value.replace(/\s/g, ""))} placeholder="أعد إدخال رمز PIN" dir="ltr" aria-invalid={m3uPinConfirm.length > 0 && m3uPinConfirm !== m3uPin} className={`font-mono text-left bg-[#0C0F14] border-white/[0.1] focus-visible:ring-[#00CC99] ${m3uPinConfirm.length > 0 && m3uPinConfirm !== m3uPin ? "border-red-500/60" : ""}`} />
+                  {m3uPinConfirm.length > 0 && m3uPinConfirm !== m3uPin && <p className="text-[11px] text-red-400">الرمزان غير متطابقين</p>}
+                  {m3uPinConfirm.length > 0 && m3uPinConfirm === m3uPin && <p className="text-[11px] text-[#2CE0B2]">الرمزان متطابقان</p>}
+                </div>}
                 {editingM3uIdx !== null && playlists[editingM3uIdx]?.isLocked && <p className="text-[11px] text-slate-400">أدخل رمزاً جديداً لتغييره، أو أزل علامة القفل لإلغاء الحماية.</p>}
               </div>}
             </div>
@@ -597,23 +641,46 @@ function PortalDashboard() {
           <form onSubmit={handleSaveXtream} className="space-y-4 pt-4">
             {availableHosts.length > 0 && editingXtreamId !== null && Boolean(subscriptions.find((sub) => sub._id === editingXtreamId)?.isLocked) && (
               <div className="space-y-2">
-                <Label className="text-slate-200 text-xs">سيرفرات سريعة معتمدة (أو اكتب سيرفراً آخر بالأسفل):</Label>
-                <div className="flex flex-wrap gap-1.5">
-                  {availableHosts.map((h) => (
+                <Label className="text-slate-200 text-xs">اختر سيرفراً معتمداً (أو اكتب سيرفراً آخر بالأسفل):</Label>
+                <Popover open={hostPickerOpen} onOpenChange={setHostPickerOpen} modal>
+                  <PopoverTrigger asChild>
                     <button
-                      key={h._id}
                       type="button"
-                      className={`text-xs px-2.5 py-1 rounded-md border transition-all ${
-                        xtreamHost === h.url 
-                          ? "border-[#00CC99] bg-[#00CC99]/15 text-[#2CE0B2] font-bold shadow-sm" 
-                          : "border-white/[0.1] bg-[#0C0F14] text-slate-300 hover:border-white/30"
-                      }`}
-                      onClick={() => setXtreamHost(h.url)}
+                      role="combobox"
+                      aria-expanded={hostPickerOpen}
+                      className="flex h-10 w-full items-center justify-between gap-2 rounded-md border border-white/[0.1] bg-[#0C0F14] px-3 text-sm text-slate-200 hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00CC99]"
                     >
-                      {h.name}
+                      <span className={`truncate ${selectedHost ? "" : "text-slate-500"}`}>
+                        {selectedHost ? selectedHost.name : "اختر سيرفراً..."}
+                      </span>
+                      <ChevronsUpDown className="size-4 shrink-0 text-slate-400" />
                     </button>
-                  ))}
-                </div>
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-0 bg-[#131720] border-white/[0.1] text-white" dir="rtl">
+                    <Command className="bg-transparent text-white">
+                      <CommandInput placeholder="ابحث عن سيرفر..." className="text-white placeholder:text-slate-500" />
+                      <CommandList className="max-h-60">
+                        <CommandEmpty className="py-4 text-center text-sm text-slate-400">لا يوجد سيرفر بهذا الاسم</CommandEmpty>
+                        <CommandGroup>
+                          {availableHosts.map((h) => (
+                            <CommandItem
+                              key={h._id}
+                              value={`${h.name} ${h._id}`}
+                              onSelect={() => {
+                                setXtreamHost(h.url);
+                                setHostPickerOpen(false);
+                              }}
+                              className="cursor-pointer text-slate-200 data-[selected=true]:bg-[#00CC99]/15 data-[selected=true]:text-[#2CE0B2]"
+                            >
+                              <Check className={`size-4 shrink-0 text-[#00CC99] ${xtreamHost === h.url ? "opacity-100" : "opacity-0"}`} />
+                              <span className="truncate">{h.name}</span>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
             )}
             <div className="space-y-2">
@@ -667,6 +734,12 @@ function PortalDashboard() {
               {xtreamProtect && <div className="space-y-1">
                 <Label className="text-slate-200">رمز PIN (حروف وأرقام ورموز، 4 إلى 32)</Label>
                 <Input type="password" maxLength={32} autoComplete="new-password" value={xtreamPin} onChange={(event) => setXtreamPin(event.target.value.replace(/\s/g, ""))} placeholder={editingXtreamId && subscriptions.find((sub) => sub._id === editingXtreamId)?.isLocked ? "اتركه فارغاً للإبقاء على الرمز الحالي" : "أدخل PIN"} dir="ltr" className="font-mono text-left bg-[#0C0F14] border-white/[0.1] focus-visible:ring-[#00CC99]" />
+                {xtreamPin && <div className="space-y-1 pt-1">
+                  <Label className="text-slate-200">تأكيد رمز PIN</Label>
+                  <Input type="password" maxLength={32} autoComplete="new-password" value={xtreamPinConfirm} onChange={(event) => setXtreamPinConfirm(event.target.value.replace(/\s/g, ""))} placeholder="أعد إدخال رمز PIN" dir="ltr" aria-invalid={xtreamPinConfirm.length > 0 && xtreamPinConfirm !== xtreamPin} className={`font-mono text-left bg-[#0C0F14] border-white/[0.1] focus-visible:ring-[#00CC99] ${xtreamPinConfirm.length > 0 && xtreamPinConfirm !== xtreamPin ? "border-red-500/60" : ""}`} />
+                  {xtreamPinConfirm.length > 0 && xtreamPinConfirm !== xtreamPin && <p className="text-[11px] text-red-400">الرمزان غير متطابقين</p>}
+                  {xtreamPinConfirm.length > 0 && xtreamPinConfirm === xtreamPin && <p className="text-[11px] text-[#2CE0B2]">الرمزان متطابقان</p>}
+                </div>}
                 {editingXtreamId && subscriptions.find((sub) => sub._id === editingXtreamId)?.isLocked && <p className="text-[11px] text-slate-400">أدخل رمزاً جديداً لتغييره، أو أزل علامة القفل لإلغاء الحماية.</p>}
               </div>}
             </div>
@@ -680,6 +753,7 @@ function PortalDashboard() {
         </DialogContent>
       </Dialog>
 
+      {pinDialog}
     </div>
   );
 }
