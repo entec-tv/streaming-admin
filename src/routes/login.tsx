@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "@/lib/notifications";
-import { Lock, Mail, Satellite } from "lucide-react";
+import { LayoutDashboard, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,9 +13,9 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: "تسجيل الدخول — EN TEC Server" },
-      { name: "description", content: "تسجيل دخول الإدارة إلى لوحة تحكم EN TEC Server لإدارة IPTV." },
+      { name: "description", content: "تسجيل دخول آمن إلى لوحة إدارة EN TEC Server." },
       { property: "og:title", content: "تسجيل الدخول — EN TEC Server" },
-      { property: "og:description", content: "دخول آمن لمدراء منصة EN TEC Server." },
+      { property: "og:description", content: "إدارة منصة EN TEC والأجهزة المرتبطة بها." },
     ],
   }),
   component: LoginPage,
@@ -34,7 +34,7 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (ready && isAuthed) navigate({ to: "/" });
+    if (ready && isAuthed) navigate({ to: "/admin" });
   }, [ready, isAuthed, navigate]);
 
   const onSubmit = (e: React.FormEvent) => {
@@ -51,7 +51,7 @@ function LoginPage() {
         const { access_token, admin } = response.data;
         login(admin.username, access_token, admin.role || "admin");
         toast.success("تم تسجيل الدخول بنجاح");
-        navigate({ to: "/" });
+        navigate({ to: "/admin" });
       })
       .catch((error) => {
         setLoading(false);
@@ -66,10 +66,10 @@ function LoginPage() {
       <div className="surface-card w-full max-w-md rounded-3xl border border-border/70 p-8">
         <div className="flex flex-col items-center text-center">
           <span className="brand-gradient flex size-14 items-center justify-center rounded-2xl text-primary-foreground">
-            <Satellite className="size-7" />
+            <LayoutDashboard className="size-7" />
           </span>
           <h1 className="mt-4 text-2xl font-extrabold tracking-tight">EN TEC Server</h1>
-          <p className="mt-1 text-sm text-muted-foreground">لوحة تحكم إدارة تطبيق IPTV</p>
+          <p className="mt-1 text-sm text-muted-foreground">إدارة منصة EN TEC</p>
         </div>
 
         <form onSubmit={onSubmit} className="mt-8 space-y-5">

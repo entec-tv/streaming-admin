@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { LayoutDashboard, MonitorSmartphone, Server, LogOut, Satellite, Package, Users, Download, Smartphone, ClipboardList, CircleDollarSign, Bell } from "lucide-react";
+import { LayoutDashboard, MonitorSmartphone, Server, LogOut, Package, Users, Download, Smartphone, ClipboardList, CircleDollarSign, Bell } from "lucide-react";
 import { useAuth } from "@/store/auth";
 
 const nav = [
-  { to: "/", label: "الرئيسية", icon: LayoutDashboard, exact: true },
+  { to: "/admin", label: "الرئيسية", icon: LayoutDashboard, exact: true },
   { to: "/customers", label: "إدارة العملاء", icon: MonitorSmartphone, exact: false },
   { to: "/devices", label: "إدارة الأجهزة", icon: Smartphone, exact: false },
   { to: "/alerts", label: "التنبيهات", icon: Bell, exact: false },
@@ -29,11 +29,11 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex items-center gap-3 border-b border-sidebar-border px-5 py-5">
         <span className="brand-gradient flex size-10 items-center justify-center rounded-xl text-sidebar-primary-foreground">
-          <Satellite className="size-5" />
+          <LayoutDashboard className="size-5" />
         </span>
         <div>
           <p className="text-base font-extrabold tracking-tight">EN TEC Server</p>
-          <p className="text-xs text-sidebar-foreground/60">لوحة تحكم IPTV</p>
+          <p className="text-xs text-sidebar-foreground/60">لوحة إدارة المنصة</p>
         </div>
       </div>
 

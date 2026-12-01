@@ -1,0 +1,5 @@
+Contact: mailto:info@entec.store
+Expires: 2027-10-26T22:44:01.000Z
+Preferred-Languages: ar, en
+Policy: https://panel.entec.store/app-policies/security.html
+Canonical: https://panel.entec.store/.well-known/security.txt

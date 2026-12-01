@@ -27,7 +27,7 @@ export const Route = createFileRoute("/hosts")({
       { title: "السيرفرات — EN TEC Server" },
       {
         name: "description",
-        content: "إضافة وتعديل وحذف سيرفرات IPTV (Host) وربطها بالأجهزة.",
+        content: "إضافة وتعديل وحذف مصادر الاتصال وربطها بالأجهزة.",
       },
       { property: "og:title", content: "السيرفرات — EN TEC Server" },
       { property: "og:description", content: "إدارة مصادر البث المرتبطة بأجهزة العملاء." },

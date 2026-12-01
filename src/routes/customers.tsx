@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PIN_PATTERN, PIN_MESSAGE } from "@/lib/portal-app-state";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "@/lib/notifications";
-import { Pencil, Plus, ShieldBan, ShieldCheck, Search, MonitorSmartphone, Tv, Trash2, Settings, Smartphone, CalendarClock, MoreHorizontal, ListPlus, Power, LockKeyhole, Download, RotateCcw } from "lucide-react";
+import { Pencil, Plus, ShieldBan, ShieldCheck, Search, MonitorSmartphone, Tv, Trash2, Settings, Smartphone, CalendarClock, MoreHorizontal, ListPlus, Power, LockKeyhole, Download, RotateCcw, RefreshCw } from "lucide-react";
 import { z } from "zod";
 import {
   AlertDialog,
@@ -288,8 +289,8 @@ function CustomersPage() {
       toast.error("يرجى كتابة رابط الدومين أو السيرفر");
       return;
     }
-    if (lockNewPlaylist && !/^\d{4,8}$/.test(newPlaylistPin)) {
-      toast.error("أدخل رمز PIN من 4 إلى 8 أرقام لقفل القائمة");
+    if (lockNewPlaylist && !PIN_PATTERN.test(newPlaylistPin)) {
+      toast.error(PIN_MESSAGE);
       return;
     }
 
@@ -445,6 +446,21 @@ function CustomersPage() {
     }
     setSavingDeviceAction(false);
   };
+  const refreshDeviceApp = async (device: (typeof selectedDevices)[number]) => {
+    setSavingDeviceAction(true);
+    try {
+      const response = await api.post(`/client/devices/${encodeURIComponent(device.macAddress)}/refresh`);
+      if (response.status === 200 || response.status === 201) {
+        toast.success("أُرسل طلب إعادة التحقق إلى التطبيق");
+      } else {
+        toast.error("تعذر إرسال طلب إعادة التحقق");
+      }
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "تعذر الاتصال بالخادم لإعادة التحقق");
+    } finally {
+      setSavingDeviceAction(false);
+    }
+  };
   const activeDeviceCount = selectedDevices.filter((device) => ["active", "expiring"].includes(getDeviceAccessState(device))).length;
   const needsAttentionDeviceCount = selectedDevices.filter((device) => getDeviceAccessState(device) !== "active").length;
   const totalSubscriptionCount = selectedDevices.reduce((total, device) => total + device.subscriptions.length, 0);
@@ -472,8 +488,8 @@ function CustomersPage() {
       toast.error("يرجى كتابة رابط السيرفر المخصص");
       return;
     }
-    if (editSubLock && !editingSubscription.subscription.isLocked && !/^\d{4,8}$/.test(editSubPin)) {
-      toast.error("أدخل رمز PIN من 4 إلى 8 أرقام لقفل القائمة");
+    if (editSubLock && !editingSubscription.subscription.isLocked && !PIN_PATTERN.test(editSubPin)) {
+      toast.error(PIN_MESSAGE);
       return;
     }
     const subscriptions = activeDevicesCustomer.subscriptions.map((subscription, index) => index === editingSubscription.index
@@ -931,8 +947,8 @@ function CustomersPage() {
                 قفل بيانات القائمة برمز PIN
               </label>
               {lockNewPlaylist && <div className="max-w-sm space-y-1">
-                <Label htmlFor="new-playlist-pin">رمز PIN (4 إلى 8 أرقام)</Label>
-                <Input id="new-playlist-pin" dir="ltr" inputMode="numeric" maxLength={8} type="password" className="font-mono" value={newPlaylistPin} onChange={(event) => setNewPlaylistPin(event.target.value.replace(/\D/g, ""))} />
+                <Label htmlFor="new-playlist-pin">رمز PIN (حروف وأرقام ورموز، 4 إلى 32)</Label>
+                <Input id="new-playlist-pin" dir="ltr" maxLength={32} type="password" autoComplete="new-password" className="font-mono" value={newPlaylistPin} onChange={(event) => setNewPlaylistPin(event.target.value.replace(/\s/g, ""))} />
               </div>}
             </div>
             {!addingSubscriptionToDevice && <div className="space-y-1">
@@ -1055,6 +1071,7 @@ function CustomersPage() {
                       <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label={`إجراءات الجهاز ${device.macAddress}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="text-right">
                         {getRegisteredDeviceStatus(device) === "revoked" && <DropdownMenuItem disabled={savingDeviceAction} onSelect={() => void restoreRegisteredDevice(device)}><RotateCcw className="size-4" /> إعادة تفعيل سجل الجهاز</DropdownMenuItem>}
+                        <DropdownMenuItem disabled={savingDeviceAction} onSelect={() => void refreshDeviceApp(device)}><RefreshCw className="size-4" /> تحديث التطبيق وإعادة التحقق</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => saveDeviceSubscriptions(device, { appActive: !device.appActive })}><Power className="size-4" /> {device.appActive ? "تعطيل التطبيق" : "تفعيل التطبيق"}</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => { setDeviceExpiryOption("1_week"); setDeviceExpiryDate(""); setExpiryDevice(device); }}><CalendarClock className="size-4" /> مدة التفعيل</DropdownMenuItem>
                         <DropdownMenuSeparator />
@@ -1132,8 +1149,8 @@ function CustomersPage() {
                 <LockKeyhole className="size-4 text-primary" /> قفل بيانات القائمة برمز PIN
               </label>
               {editSubLock && <div className="max-w-sm space-y-1">
-                <Label htmlFor="edit-subscription-pin">رمز PIN (4 إلى 8 أرقام)</Label>
-                <Input id="edit-subscription-pin" dir="ltr" inputMode="numeric" maxLength={8} type="password" className="font-mono" value={editSubPin} onChange={(event) => setEditSubPin(event.target.value.replace(/\D/g, ""))} placeholder={editingSubscription?.subscription.isLocked ? "اتركه فارغاً للإبقاء على الرمز الحالي" : "أدخل PIN"} />
+                <Label htmlFor="edit-subscription-pin">رمز PIN (حروف وأرقام ورموز، 4 إلى 32)</Label>
+                <Input id="edit-subscription-pin" dir="ltr" maxLength={32} type="password" autoComplete="new-password" className="font-mono" value={editSubPin} onChange={(event) => setEditSubPin(event.target.value.replace(/\s/g, ""))} placeholder={editingSubscription?.subscription.isLocked ? "اتركه فارغاً للإبقاء على الرمز الحالي" : "أدخل PIN"} />
                 {editingSubscription?.subscription.isLocked && <p className="text-xs text-muted-foreground">أدخل رمزاً جديداً لتغييره، أو أزل علامة القفل لإلغاء الحماية.</p>}
               </div>}
             </div>
@@ -1240,7 +1257,7 @@ function CustomersPage() {
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1"><Label htmlFor="device-playlist-name">اسم القائمة</Label><Input id="device-playlist-name" value={playlistName} onChange={(event) => setPlaylistName(event.target.value)} /></div>
-            <div className="space-y-1"><Label htmlFor="device-playlist-url">رابط القائمة</Label><Input id="device-playlist-url" dir="ltr" placeholder="http://example.com/playlist.m3u" value={playlistUrl} onChange={(event) => setPlaylistUrl(event.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor="device-playlist-url">رابط القائمة</Label><Input id="device-playlist-url" dir="ltr" placeholder="https://example.com/list" value={playlistUrl} onChange={(event) => setPlaylistUrl(event.target.value)} /></div>
             <div className="flex justify-end"><Button onClick={handleSavePlaylist} disabled={savingDeviceAction}>{savingDeviceAction ? "جارٍ الحفظ..." : "إضافة القائمة"}</Button></div>
           </div>
         </DialogContent>

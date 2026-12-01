@@ -158,13 +158,29 @@ export function DataProvider({ children }: { children: ReactNode }) {
     try {
       const res = await api.put(endpoints.customer(id), input);
       setCustomers((prev) => prev.map((c) => (c._id === id ? mapCustomer(res.data) : c)));
+      let refreshFailed = false;
+
+      if (Array.isArray(input.subscriptions)) {
+        const previousSubscriptions = customers.find((customer) => customer._id === id)?.subscriptions || [];
+        const affectedMacs = new Set(
+          [...previousSubscriptions, ...input.subscriptions]
+            .map((subscription) => String(subscription.macAddress || "").toUpperCase().replace(/[^A-F0-9]/g, ""))
+            .filter((macAddress) => macAddress.length === 12),
+        );
+        const refreshResults = await Promise.allSettled(
+          [...affectedMacs].map((macAddress) => api.post(`/client/devices/${encodeURIComponent(macAddress)}/refresh`)),
+        );
+        refreshFailed = refreshResults.some((result) => result.status === "rejected");
+      }
+
       if (options.notify !== false) toast.success("تم تحديث بيانات العميل بنجاح");
+      if (refreshFailed) toast.error("تم تحديث الاشتراك، لكن تعذر طلب إعادة التحقق لبعض الأجهزة");
       return true;
     } catch (err: any) {
       if (options.notify !== false) toast.error(err.response?.data?.message || "خطأ في تحديث العميل");
       return false;
     }
-  }, []);
+  }, [customers]);
 
   const updateCustomerStatus = useCallback((id: string, status: CustomerStatus) => {
     const endpoint = status === "blocked" ? `/customers/${id}/block` : `/customers/${id}/unblock`;

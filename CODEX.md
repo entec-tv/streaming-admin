@@ -19,7 +19,7 @@ This workspace contains the Web Management Dashboard for EN-TEC Streaming.
 - **UI Framework**: React 18 + TypeScript
 - **Styling**: TailwindCSS
 - **Component Library**: shadcn/ui + Radix UI primitives
-- **Backend Connection**: NestJS Backend API at `https://entecstreamingnestjs-production.up.railway.app/api`
+- **Backend Connection**: NestJS Backend API at `https://streamingnest-production.up.railway.app/api`
 
 ---
 

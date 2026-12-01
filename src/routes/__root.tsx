@@ -12,6 +12,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/store/auth";
 import { ThemeProvider } from "@/store/theme";
 import { DataProvider } from "@/store/data-store";
+import { ActionSuccessDialog } from "@/components/ActionSuccessDialog";
 
 function NotFoundComponent() {
   return (
@@ -90,6 +91,7 @@ function RootComponent() {
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
             <Toaster position="top-center" dir="rtl" richColors />
+            <ActionSuccessDialog />
           </DataProvider>
         </AuthProvider>
       </ThemeProvider>
