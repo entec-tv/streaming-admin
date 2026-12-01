@@ -65,6 +65,23 @@ function PortalDashboard() {
   const [hostPickerOpen, setHostPickerOpen] = useState(false);
   const { askPin, pinDialog } = usePinPrompt();
 
+  // Once an edit dialog closes, hide the credentials of anything still PIN-locked again,
+  // so the user has to re-enter the PIN next time (unless they removed the lock while editing).
+  useEffect(() => {
+    if (isXtreamOpen) return;
+    setSubscriptions((current) => current.map((sub) => sub.isLocked && sub.unlocked
+      ? { _id: sub._id, playlistName: sub.playlistName, status: sub.status, appActive: sub.appActive, appExpiry: sub.appExpiry, isLocked: true }
+      : sub));
+  }, [isXtreamOpen]);
+
+  useEffect(() => {
+    if (isM3uOpen) return;
+    setM3uCurrentPin("");
+    setPlaylists((current) => current.map((playlist) => playlist.isLocked && playlist.url
+      ? { ...playlist, url: undefined }
+      : playlist));
+  }, [isM3uOpen]);
+
   useEffect(() => {
     const dataStr = localStorage.getItem("portal_auth");
     if (!dataStr) {
