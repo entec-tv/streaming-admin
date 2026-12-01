@@ -1,11 +1,13 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { toast } from "@/lib/notifications";
 import { LayoutDashboard, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Turnstile, type TurnstileHandle } from "@/components/Turnstile";
 import { useAuth } from "@/store/auth";
 import { api, endpoints } from "@/services/api";
 
@@ -29,8 +31,11 @@ const schema = z.object({
 function LoginPage() {
   const { login, isAuthed, ready } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("admin@entec.tv");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captchaRef = useRef<TurnstileHandle>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -44,8 +49,17 @@ function LoginPage() {
       toast.error(parsed.error.issues[0].message);
       return;
     }
+    if (!captchaToken) {
+      toast.error("يرجى تأكيد أنك لست روبوتاً");
+      return;
+    }
     setLoading(true);
-    api.post(endpoints.login, { username: parsed.data.email, password: parsed.data.password })
+    api.post(endpoints.login, {
+      username: parsed.data.email,
+      password: parsed.data.password,
+      remember,
+      turnstileToken: captchaToken,
+    })
       .then((response) => {
         setLoading(false);
         const { access_token, admin } = response.data;
@@ -55,13 +69,15 @@ function LoginPage() {
       })
       .catch((error) => {
         setLoading(false);
+        // Turnstile tokens are single-use; get a fresh one for the next attempt.
+        captchaRef.current?.reset();
         const errorMsg = error.response?.data?.message || "خطأ في الاتصال بالخادم";
         toast.error(errorMsg);
       });
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
       <div className="absolute inset-0 -z-10 opacity-25 [background:radial-gradient(60%_50%_at_50%_0%,var(--primary),transparent)]" />
       <div className="surface-card w-full max-w-md rounded-3xl border border-border/70 p-8">
         <div className="flex flex-col items-center text-center">
@@ -84,8 +100,9 @@ function LoginPage() {
                 className="pr-9 text-right"
                 value={email}
                 maxLength={255}
+                autoComplete="username"
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@entec.tv"
+                placeholder="name@example.com"
               />
             </div>
           </div>
@@ -97,6 +114,7 @@ function LoginPage() {
               <Input
                 id="password"
                 type="password"
+                autoComplete="current-password"
                 className="pr-9"
                 value={password}
                 maxLength={72}
@@ -106,11 +124,28 @@ function LoginPage() {
             </div>
           </div>
 
-          <Button type="submit" className="w-full font-bold" disabled={loading}>
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <label htmlFor="remember" className="flex cursor-pointer items-center gap-2 text-muted-foreground">
+              <Checkbox id="remember" checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
+              تذكرني
+            </label>
+            <Link to="/forgot-password" className="font-semibold text-primary hover:underline">
+              نسيت كلمة المرور؟
+            </Link>
+          </div>
+
+          <Turnstile ref={captchaRef} onToken={setCaptchaToken} className="flex min-h-[65px] justify-center" />
+
+          <Button type="submit" className="w-full font-bold" disabled={loading || !captchaToken}>
             {loading ? "جارٍ الدخول..." : "تسجيل الدخول"}
           </Button>
         </form>
       </div>
+
+      {/* Copyright — the year follows the current date automatically */}
+      <footer className="mt-8 text-center text-xs text-muted-foreground">
+        © {new Date().getFullYear()} <span dir="ltr" className="font-bold"><span className="text-primary">EN</span> TEC</span> · جميع الحقوق محفوظة
+      </footer>
     </div>
   );
 }

@@ -18,6 +18,7 @@ import { Route as AuditLogsRouteImport } from './routes/audit-logs'
 import { Route as BillingRouteImport } from './routes/billing'
 import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as DevicesRouteImport } from './routes/devices'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HostsRouteImport } from './routes/hosts'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PlansRouteImport } from './routes/plans'
@@ -72,6 +73,11 @@ const DevicesRoute = DevicesRouteImport.update({
   path: '/devices',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HostsRoute = HostsRouteImport.update({
   id: '/hosts',
   path: '/hosts',
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/billing': typeof BillingRoute
   '/customers': typeof CustomersRoute
   '/devices': typeof DevicesRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/hosts': typeof HostsRoute
   '/login': typeof LoginRoute
   '/plans': typeof PlansRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByTo {
   '/billing': typeof BillingRoute
   '/customers': typeof CustomersRoute
   '/devices': typeof DevicesRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/hosts': typeof HostsRoute
   '/login': typeof LoginRoute
   '/plans': typeof PlansRoute
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   '/billing': typeof BillingRoute
   '/customers': typeof CustomersRoute
   '/devices': typeof DevicesRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/hosts': typeof HostsRoute
   '/login': typeof LoginRoute
   '/plans': typeof PlansRoute
@@ -183,6 +192,7 @@ export interface FileRouteTypes {
     | '/billing'
     | '/customers'
     | '/devices'
+    | '/forgot-password'
     | '/hosts'
     | '/login'
     | '/plans'
@@ -202,6 +212,7 @@ export interface FileRouteTypes {
     | '/billing'
     | '/customers'
     | '/devices'
+    | '/forgot-password'
     | '/hosts'
     | '/login'
     | '/plans'
@@ -221,6 +232,7 @@ export interface FileRouteTypes {
     | '/billing'
     | '/customers'
     | '/devices'
+    | '/forgot-password'
     | '/hosts'
     | '/login'
     | '/plans'
@@ -241,6 +253,7 @@ export interface RootRouteChildren {
   BillingRoute: typeof BillingRoute
   CustomersRoute: typeof CustomersRoute
   DevicesRoute: typeof DevicesRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   HostsRoute: typeof HostsRoute
   LoginRoute: typeof LoginRoute
   PlansRoute: typeof PlansRoute
@@ -316,6 +329,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevicesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/hosts': {
       id: '/hosts'
       path: '/hosts'
@@ -385,6 +405,7 @@ const rootRouteChildren: RootRouteChildren = {
   BillingRoute: BillingRoute,
   CustomersRoute: CustomersRoute,
   DevicesRoute: DevicesRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   HostsRoute: HostsRoute,
   LoginRoute: LoginRoute,
   PlansRoute: PlansRoute,
