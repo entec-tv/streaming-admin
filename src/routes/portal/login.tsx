@@ -66,7 +66,7 @@ function PortalLogin() {
                   <span className="text-[#00CC99]">EN</span> TEC
                 </p>
                 <p dir="ltr" className="text-[11px] text-[#00CC99] font-bold tracking-[0.22em] uppercase mt-0.5">
-                  STREAMING PORTAL
+                  PLAYER
                 </p>
               </div>
             </Link>
@@ -134,6 +134,11 @@ function PortalLogin() {
           </Link>
         </div>
       </div>
+
+      {/* Copyright — the year follows the current date automatically */}
+      <footer className="relative z-10 mt-10 text-center text-xs text-slate-500">
+        © {new Date().getFullYear()} <span dir="ltr" className="font-bold text-slate-400"><span className="text-[#00CC99]">EN</span> TEC</span> · جميع الحقوق محفوظة
+      </footer>
     </div>
   );
 }
