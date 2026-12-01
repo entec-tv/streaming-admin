@@ -1,11 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { LayoutDashboard, MonitorSmartphone, Server, LogOut, Package, Users, Download, Smartphone, ClipboardList, CircleDollarSign, Bell, MonitorPlay } from "lucide-react";
+import { LayoutDashboard, Server, LogOut, Package, Users, Download, Smartphone, ClipboardList, CircleDollarSign, Bell, MonitorPlay } from "lucide-react";
 import { useAuth } from "@/store/auth";
 import { BrandMark } from "@/components/BrandMark";
 
 const nav = [
   { to: "/admin", label: "الرئيسية", icon: LayoutDashboard, exact: true },
-  { to: "/customers", label: "إدارة العملاء", icon: MonitorSmartphone, exact: false },
   { to: "/devices", label: "إدارة الأجهزة", icon: Smartphone, exact: false },
   { to: "/user-portal", label: "بوابة المستخدمين", icon: MonitorPlay, exact: false },
   { to: "/alerts", label: "التنبيهات", icon: Bell, exact: false },

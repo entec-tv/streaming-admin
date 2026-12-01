@@ -165,5 +165,11 @@ export interface Device {
   lastActive: string;
   trialStartsAt?: string;
   trialEndsAt?: string;
+  /** Set when the app was activated for life on this device. */
+  lifetimeActivatedAt?: string | null;
+  /** Not reported by the app yet. */
+  appType?: string | null;
+  /** Not reported by the app yet. */
+  lastIp?: string | null;
   createdAt: string;
 }

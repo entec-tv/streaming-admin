@@ -93,6 +93,9 @@ const mapDevice = (d: any): Device => ({
   lastActive: d.lastActive || "",
   trialStartsAt: d.trialStartsAt || "",
   trialEndsAt: d.trialEndsAt || "",
+  lifetimeActivatedAt: d.lifetimeActivatedAt || null,
+  appType: d.appType ?? d.platform ?? null,
+  lastIp: d.lastIp ?? d.ip ?? null,
   createdAt: d.createdAt || "",
 });
 

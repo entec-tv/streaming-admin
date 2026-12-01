@@ -44,6 +44,7 @@ function daysUntil(date: Date, now: Date) {
 /** Derives the app state from the portal login payload: paid subscription first, then the device trial. */
 export function getPortalAppState(data: any, now = new Date()): PortalAppState {
   if (data?.device?.status === "revoked") return { kind: "inactive", expiry: null, daysLeft: null };
+  if (data?.device?.lifetime) return { kind: "active", expiry: null, daysLeft: null };
 
   let active = false;
   let maxExpiry: Date | null = null;
